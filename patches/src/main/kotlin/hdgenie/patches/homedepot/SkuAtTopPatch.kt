@@ -16,7 +16,8 @@ import hdgenie.patches.homedepot.Constants.WEB_ITEM_PAGE
  * gets. Both are covered.
  *
  * The web item page (flag off) prints the item numbers in one line far down the page. A script
- * run in the app's web views writes a copy of that line at the top, see WebItemPage. It is
+ * run in the app's web views draws a card with those numbers and a barcode of the SKU at the top,
+ * see WebItemPage. It is
  * started from onPageStarted and onPageFinished of the app's two WebViewClients, and does
  * nothing on pages that have no such line.
  *
@@ -29,7 +30,8 @@ import hdgenie.patches.homedepot.Constants.WEB_ITEM_PAGE
 @Suppress("unused")
 val skuAtTopPatch = patch(
     name = "SKU at top of item page",
-    description = "Shows the Store SKU #, Internet # and Model # at the top of each item page.",
+    description = "Shows the Store SKU #, Internet # and Model # at the top of each item page, " +
+        "with a barcode of the SKU.",
 ) {
     compatibleWith(HOME_DEPOT)
 

@@ -15,13 +15,16 @@ Click the button below, or manually add this repo url to Morphe Manager: https:/
 
 | Patch | What it does |
 |---|---|
-| SKU at top of item page | Shows the Store SKU #, Internet # and Model # at the top of each item page, instead of far down it. |
+| SKU at top of item page | Shows the Store SKU #, Internet # and Model # at the top of each item page, instead of far down it, with a barcode of the SKU. |
 
 The app has two item pages, and The Home Depot decides per account which one is shown. The patch
 covers both:
 
-- **Web item page:** a copy of the line with the item numbers is written at the top of the page,
-  with the Store SKU # first. The line is found by its labels, not by the site's class names.
+- **Web item page:** a card is drawn at the top of the page with the Store SKU # in large type,
+  the Internet #, Model # and UPC under it, and a scannable barcode of the store SKU (or of the
+  special order SKU when there is no store SKU). The SKU is shown and encoded as digits only,
+  without dashes or leading zeros. The numbers are read from the line further down the page,
+  which is found by its labels, not by the site's class names.
 - **Native item page:** the Product Details card is moved to the front of the list of components
   the app draws (`SDUIComponent.Page`).
 

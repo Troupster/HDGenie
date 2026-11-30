@@ -1,0 +1,193 @@
+// Source of the script in WebItemPageScript.java. After changing it, run:
+//   python3 scripts/embed_js.py
+(function () {
+  if (window.__hdgenieSku) return;
+  window.__hdgenieSku = 1;
+
+  var ID = 'hdgenie-sku';
+  var LABELS = /(Store SO SKU #|Store SKU #|Internet #|Model #|UPC Code #)/;
+  var GREY = '#666';
+  var timer = 0;
+
+  // Code 128 symbols 0-105 as bar and space widths, six digits each.
+  var C128 = '212222222122222221121223121322131222122213122312132212221213221312231212112232122132122231113222123122123221223211221132221231213212223112312131311222321122321221312212322112322211212123212321232121111323131123131321112313132113132311211313231113231311112133112331132131113123113321133121313121211331231131213113213311213131311123311321331121312113312311332111314111221411431111111224111422121124121421141122141221112214112412122114122411142112142211241211221114413111241112134111111242121142121241114212124112124211411212421112421211212141214121412121111143111341131141114113114311411113411311113141114131311141411131211412211214211232';
+  var C128_STOP = '2331112';
+  function widthsToBits(widths) {
+    var bits = '';
+    for (var i = 0; i < widths.length; i++) {
+      bits += new Array(+widths[i] + 1).join(i % 2 ? '0' : '1');
+    }
+    return bits;
+  }
+
+  // Code 128: set C for an even number of digits, otherwise set B.
+  function code128(text) {
+    var values = [], i;
+    if (/^(\d\d)+$/.test(text)) {
+      values.push(105);
+      for (i = 0; i < text.length; i += 2) values.push(+text.substr(i, 2));
+    } else {
+      values.push(104);
+      for (i = 0; i < text.length; i++) {
+        var v = text.charCodeAt(i) - 32;
+        if (v < 0 || v > 94) return null;
+        values.push(v);
+      }
+    }
+    var sum = values[0];
+    for (i = 1; i < values.length; i++) sum += values[i] * i;
+    values.push(sum % 103);
+    var widths = '';
+    for (i = 0; i < values.length; i++) widths += C128.substr(values[i] * 6, 6);
+    return widthsToBits(widths + C128_STOP);
+  }
+
+  function barcodeSvg(bits) {
+    var quiet = 10, modules = bits.length + quiet * 2, height = 44;
+    var ratio = window.devicePixelRatio || 1;
+    // A whole number of screen pixels per bar, so the bars stay sharp.
+    var unit = Math.max(1, Math.round(1.6 * ratio)) / ratio;
+    while (modules * unit > 200 && unit * ratio > 1) unit = (unit * ratio - 1) / ratio;
+    var ns = 'http://www.w3.org/2000/svg';
+    var svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('viewBox', '0 0 ' + modules + ' ' + height);
+    svg.setAttribute('width', modules * unit);
+    svg.setAttribute('height', height);
+    svg.setAttribute('preserveAspectRatio', 'none');
+    svg.setAttribute('shape-rendering', 'crispEdges');
+    svg.style.display = 'block';
+    for (var i = 0; i < bits.length; i++) {
+      if (bits[i] !== '1') continue;
+      var start = i;
+      while (bits[i + 1] === '1') i++;
+      var bar = document.createElementNS(ns, 'rect');
+      bar.setAttribute('x', quiet + start);
+      bar.setAttribute('y', 0);
+      bar.setAttribute('width', i - start + 1);
+      bar.setAttribute('height', height);
+      bar.setAttribute('fill', '#000');
+      svg.appendChild(bar);
+    }
+    return svg;
+  }
+
+  // The smallest element that holds the whole line of item numbers.
+  function findLine() {
+    var found = document.evaluate("//body//text()[contains(.,'Internet #')]", document, null, 7, null);
+    for (var i = 0; i < found.snapshotLength; i++) {
+      var e = found.snapshotItem(i).parentElement;
+      if (!e || e.closest('#' + ID + ',script,style,noscript')) continue;
+      for (var up = 0; e && up < 6; up++, e = e.parentElement) {
+        var text = e.textContent || '';
+        if (text.length > 400) break;
+        if (/Store SKU #|Model #/.test(text)) return e;
+      }
+    }
+    return null;
+  }
+
+  // The numbers on the line: {sku, soSku, internet, model, upc}.
+  function read(line) {
+    var parts = (line.textContent || '').split(LABELS), out = {}, any = false;
+    for (var i = 1; i + 1 < parts.length; i += 2) {
+      var value = parts[i + 1].replace(/\s+/g, ' ').trim();
+      if (!value) continue;
+      var name = /SO SKU/.test(parts[i]) ? 'soSku' : /SKU/.test(parts[i]) ? 'sku'
+        : /Internet/.test(parts[i]) ? 'internet' : /Model/.test(parts[i]) ? 'model' : 'upc';
+      if (!out[name]) out[name] = value;
+      any = true;
+    }
+    return any ? out : null;
+  }
+
+  // A SKU as it is keyed and scanned: digits only, without leading zeros.
+  function plainSku(value) {
+    return (value || '').replace(/\D/g, '').replace(/^0+/, '');
+  }
+
+  // A place above the first thing on the page: the breadcrumb, or else the title.
+  function findSpot() {
+    var title = document.querySelector('h1');
+    if (!title) return null;
+    var crumb = document.querySelector("nav[aria-label*='readcrumb'],[class*='breadcrumb'],[class*='Breadcrumb'],[data-component*='readcrumb']");
+    var spot = (crumb && (crumb.compareDocumentPosition(title) & 4) && !crumb.contains(title)) ? crumb : title;
+    // Step out of rows, so the card gets a line of its own.
+    for (var up = 0; up < 6 && spot.parentElement && spot.parentElement !== document.body; up++) {
+      var style = getComputedStyle(spot.parentElement), display = style.display;
+      var row = (display.indexOf('flex') >= 0 && style.flexDirection.indexOf('row') === 0)
+        || display.indexOf('grid') >= 0 || display.indexOf('inline') === 0;
+      if (!row) break;
+      spot = spot.parentElement;
+    }
+    return spot;
+  }
+
+  function el(tag, css, text) {
+    var node = document.createElement(tag);
+    if (css) node.style.cssText = css;
+    if (text != null) node.textContent = text;
+    return node;
+  }
+
+  function fill(box, numbers) {
+    while (box.firstChild) box.removeChild(box.firstChild);
+
+    // The store SKU, or else the special order SKU.
+    var sku = plainSku(numbers.sku), label = 'SKU';
+    if (!sku) {
+      sku = plainSku(numbers.soSku);
+      label = 'SO SKU';
+    }
+
+    var text = el('div', 'flex:1 1 0;min-width:0;');
+    var caption = 'font-size:11px;line-height:1.2;letter-spacing:.06em;text-transform:uppercase;color:' + GREY + ';';
+    var large = 'font-size:22px;line-height:1.2;font-weight:700;overflow-wrap:anywhere;';
+    var small = 'font-size:12px;line-height:1.4;color:' + GREY + ';overflow-wrap:anywhere;';
+    if (sku) {
+      text.appendChild(el('div', caption, label));
+      text.appendChild(el('div', large + 'margin-bottom:4px;', sku));
+      if (numbers.internet) text.appendChild(el('div', small, 'Internet # ' + numbers.internet));
+    } else if (numbers.internet) {
+      text.appendChild(el('div', caption, 'Internet #'));
+      text.appendChild(el('div', large + 'margin-bottom:4px;', numbers.internet));
+    }
+    if (numbers.model) text.appendChild(el('div', small, 'Model # ' + numbers.model));
+    if (numbers.upc) text.appendChild(el('div', small, 'UPC ' + numbers.upc));
+    box.appendChild(text);
+
+    var bits = sku ? code128(sku) : null;
+    if (!bits) return;
+    var panel = el('div', 'flex:0 0 auto;background:#fff;border-radius:6px;padding:6px 0;');
+    panel.appendChild(barcodeSvg(bits));
+    box.appendChild(panel);
+  }
+
+  function sync() {
+    timer = 0;
+    var box = document.getElementById(ID), line = findLine();
+    var numbers = line && read(line);
+    if (!numbers) {
+      if (box) box.remove();
+      return;
+    }
+    if (!box || !box.isConnected) {
+      var spot = findSpot();
+      if (!spot || !spot.parentElement) return;
+      box = el('div', 'display:flex;align-items:center;gap:12px;box-sizing:border-box;margin:8px 12px;padding:10px 12px;'
+        + 'background:#f5f5f5;border-radius:8px;color:#222;text-align:left;user-select:text;-webkit-user-select:text;');
+      box.id = ID;
+      spot.parentElement.insertBefore(box, spot);
+    }
+    var key = JSON.stringify(numbers);
+    if (box.getAttribute('data-key') === key) return;
+    box.setAttribute('data-key', key);
+    fill(box, numbers);
+  }
+
+  function later() {
+    if (!timer) timer = setTimeout(sync, 150);
+  }
+
+  new MutationObserver(later).observe(document.documentElement, { childList: true, subtree: true, characterData: true });
+  later();
+})();

@@ -1,3 +1,9 @@
+## [1.1.0](https://github.com/Troupster/HDGenie/compare/v1.0.1...v1.1.0) (2026-11-30)
+
+### ✨ New Features
+
+* tidy the item numbers into a card with a barcode of the SKU ([8dc4d49](https://github.com/Troupster/HDGenie/commit/8dc4d495265b027aecd0b05e393b9a8983a70340))
+
 ## [1.0.1](https://github.com/Troupster/HDGenie/compare/v1.0.0...v1.0.1) (2026-11-30)
 
 ### 🐛 Bug Fixes

@@ -26,6 +26,11 @@ It applies to the app's native item page. Item pages the app shows as a web page
 ## 🩹 Patches list
 
 <!-- PATCHES_START -->
+> **[v1.0.0](https://github.com/Troupster/HDGenie/releases/tag/v1.0.0)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**1 patch** across **1 app**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
+
+| # | App | Patches | Version | Package |
+|---|---|---|---|---|
+| 1 | [**The Home Depot**](PATCHES.md#the-home-depot-comthehomedepot) | 1 | `8.2.8` | [`com.thehomedepot`](https://play.google.com/store/apps/details?id=com.thehomedepot) |
 <!-- PATCHES_END -->
 
 ## Building

@@ -1,3 +1,9 @@
+## [1.1.1](https://github.com/Troupster/HDGenie/compare/v1.1.0...v1.1.1) (2026-11-30)
+
+### 🐛 Bug Fixes
+
+* find the store SKU on item pages that do not print it ([e6891f9](https://github.com/Troupster/HDGenie/commit/e6891f90a7902f70d41ad193ca136f3e4ebddbaa))
+
 ## [1.1.0](https://github.com/Troupster/HDGenie/compare/v1.0.1...v1.1.0) (2026-11-30)
 
 ### ✨ New Features

@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.0.0** (`main`) · **1 patch** across **1 app** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.0.1** (`main`) · **1 patch** across **1 app** · back to [README](README.md)
 
 ---
 
@@ -10,6 +10,6 @@
 
 | Patch | Details |
 |---|---|
-| **SKU at top of item page** | Moves the Product Details card (Internet #, Model # and Store SKU #) to the top of each item page. |
+| **SKU at top of item page** | Shows the Store SKU #, Internet # and Model # at the top of each item page. |
 
 ---

@@ -23,8 +23,10 @@ covers both:
 - **Web item page:** a card is drawn at the top of the page with the Store SKU # in large type,
   the Internet #, Model # and UPC under it, and a scannable barcode of the store SKU (or of the
   special order SKU when there is no store SKU). The SKU is shown and encoded as digits only,
-  without dashes or leading zeros. The numbers are read from the line further down the page,
-  which is found by its labels, not by the site's class names.
+  without dashes or leading zeros. The numbers are read from the lines the page prints them in,
+  found by their labels and not by the site's class names, and for pages that do not print the
+  store SKU, from the item data the page was built from. The page's own line beside the
+  breadcrumb is hidden, since the card repeats it.
 - **Native item page:** the Product Details card is moved to the front of the list of components
   the app draws (`SDUIComponent.Page`).
 

@@ -71,8 +71,11 @@
     return svg;
   }
 
-  // The smallest element that holds the whole line of item numbers.
-  function findLine() {
+  // Every line of item numbers on the page: for each "Internet #" text, the smallest element
+  // that also holds another number. Some pages have one line at the bottom, some one at the top
+  // without the store SKU, some both.
+  function findLines() {
+    var lines = [];
     var found = document.evaluate("//body//text()[contains(.,'Internet #')]", document, null, 7, null);
     for (var i = 0; i < found.snapshotLength; i++) {
       var e = found.snapshotItem(i).parentElement;
@@ -80,24 +83,96 @@
       for (var up = 0; e && up < 6; up++, e = e.parentElement) {
         var text = e.textContent || '';
         if (text.length > 400) break;
-        if (/Store SKU #|Model #/.test(text)) return e;
+        if (/Store SKU #|Model #/.test(text)) {
+          if (lines.indexOf(e) < 0) lines.push(e);
+          break;
+        }
       }
     }
-    return null;
+    return lines;
   }
 
-  // The numbers on the line: {sku, soSku, internet, model, upc}.
+  // The numbers on a line: {sku, soSku, internet, model, upc}.
   function read(line) {
-    var parts = (line.textContent || '').split(LABELS), out = {}, any = false;
+    var parts = (line.textContent || '').split(LABELS), out = {};
     for (var i = 1; i + 1 < parts.length; i += 2) {
       var value = parts[i + 1].replace(/\s+/g, ' ').trim();
       if (!value) continue;
       var name = /SO SKU/.test(parts[i]) ? 'soSku' : /SKU/.test(parts[i]) ? 'sku'
         : /Internet/.test(parts[i]) ? 'internet' : /Model/.test(parts[i]) ? 'model' : 'upc';
       if (!out[name]) out[name] = value;
-      any = true;
     }
-    return any ? out : null;
+    return out;
+  }
+
+  function merge(into, from) {
+    for (var name in from) if (from[name] && !into[name]) into[name] = from[name];
+  }
+
+  // The item's "identifiers" record in the data the page was built from, for pages that do not
+  // print the store SKU. The page keeps that data in window.__APOLLO_STATE__ and in the script
+  // tags it was sent in; both are searched for the record whose itemId is the Internet #.
+  var lookups = {};
+
+  function lookup(internet) {
+    var state = lookups[internet] || (lookups[internet] = { tries: 0, at: 0, found: null });
+    if (state.found || state.tries >= 6 || Date.now() - state.at < 2000) return state.found;
+    state.tries++;
+    state.at = Date.now();
+    var record = null;
+    try { record = searchObject(window.__APOLLO_STATE__, internet); } catch (e) { }
+    if (!record) {
+      try { record = searchScripts(internet); } catch (e) { }
+    }
+    if (record) {
+      state.found = {
+        sku: record.storeSkuNumber ? String(record.storeSkuNumber) : '',
+        soSku: record.specialOrderSku ? String(record.specialOrderSku) : '',
+        model: record.modelNumber ? String(record.modelNumber) : '',
+        upc: record.upc ? String(record.upc) : ''
+      };
+    } else if (state.tries < 6) {
+      // The data may arrive after the page; look again a little later.
+      setTimeout(later, 2100);
+    }
+    return state.found;
+  }
+
+  function isRecord(o, internet) {
+    return o && typeof o === 'object' && String(o.itemId) === internet
+      && ('storeSkuNumber' in o || 'specialOrderSku' in o);
+  }
+
+  function searchObject(root, internet) {
+    if (!root || typeof root !== 'object') return null;
+    var stack = [root], seen = 0;
+    while (stack.length && seen++ < 50000) {
+      var o = stack.pop();
+      if (isRecord(o, internet)) return o;
+      for (var k in o) {
+        var v = o[k];
+        if (v && typeof v === 'object') stack.push(v);
+      }
+    }
+    return null;
+  }
+
+  function searchScripts(internet) {
+    var scripts = document.querySelectorAll('script:not([src])');
+    for (var i = 0; i < scripts.length; i++) {
+      var text = scripts[i].textContent || '';
+      if (text.indexOf('storeSkuNumber') < 0 && text.indexOf('specialOrderSku') < 0) continue;
+      // The data is sometimes a string inside a string, with its quotes escaped.
+      if (text.indexOf('\\"storeSkuNumber') >= 0) text = text.replace(/\\+"/g, '"');
+      var records = text.match(/\{[^{}]*"(?:storeSkuNumber|specialOrderSku)"[^{}]*\}/g) || [];
+      for (var j = 0; j < records.length; j++) {
+        try {
+          var o = JSON.parse(records[j]);
+          if (isRecord(o, internet)) return o;
+        } catch (e) { }
+      }
+    }
+    return null;
   }
 
   // A SKU as it is keyed and scanned: digits only, without leading zeros.
@@ -164,11 +239,19 @@
 
   function sync() {
     timer = 0;
-    var box = document.getElementById(ID), line = findLine();
-    var numbers = line && read(line);
-    if (!numbers) {
+    var box = document.getElementById(ID), lines = findLines(), numbers = {}, i;
+    // A line that prints a store SKU is read first.
+    lines.sort(function (a, b) {
+      return (/SKU #/.test(b.textContent) ? 1 : 0) - (/SKU #/.test(a.textContent) ? 1 : 0);
+    });
+    for (i = 0; i < lines.length; i++) merge(numbers, read(lines[i]));
+    if (!numbers.internet && !numbers.sku && !numbers.soSku) {
       if (box) box.remove();
       return;
+    }
+    if (numbers.internet && !numbers.sku) {
+      var extra = lookup(numbers.internet);
+      if (extra) merge(numbers, extra);
     }
     if (!box || !box.isConnected) {
       var spot = findSpot();
@@ -177,6 +260,13 @@
         + 'background:#f5f5f5;border-radius:8px;color:#222;text-align:left;user-select:text;-webkit-user-select:text;');
       box.id = ID;
       spot.parentElement.insertBefore(box, spot);
+    }
+    // The page's own line above the title repeats the card and wraps badly beside the breadcrumb.
+    var title = document.querySelector('h1');
+    for (i = 0; title && i < lines.length; i++) {
+      if ((lines[i].compareDocumentPosition(title) & 4) && lines[i].style.display !== 'none') {
+        lines[i].style.setProperty('display', 'none', 'important');
+      }
     }
     var key = JSON.stringify(numbers);
     if (box.getAttribute('data-key') === key) return;

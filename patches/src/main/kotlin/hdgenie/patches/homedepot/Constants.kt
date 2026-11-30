@@ -8,6 +8,14 @@ internal object Constants {
     const val EXTENSION = "extensions/homedepot.mpe"
     const val ITEM_PAGE = "Lhdgenie/extension/homedepot/ItemPage;"
 
+    const val WEB_ITEM_PAGE = "Lhdgenie/extension/homedepot/WebItemPage;"
+
+    /** The app's two WebViewClients. Both names are kept by the app. */
+    val WEB_CLIENTS = listOf(
+        "Lcom/thehomedepot/webviewcore/clients/THDWebviewModuleClient;",
+        "Lcom/thehomedepot/core/webviews/THDWebViewClient;",
+    )
+
     /** A page of server-driven components. Its name is kept by the app, so it is not obfuscated. */
     const val SDUI_PAGE = "Lcom/thehomedepot/kmpgraphql/api/model/SDUIComponent\$Page;"
 

@@ -578,7 +578,7 @@ final class WebItemPageScript {
             + "var picture = itemImage(parts[i].line);\n"
             + "if (picture) item.img = picture;\n"
             + "}\n"
-            + "if (!numbers.internet && !numbers.sku && !numbers.soSku) {\n"
+            + "if (!numbers.internet && !numbers.sku && !numbers.soSku && !(pid && document.querySelector('h1'))) {\n"
             + "if (box) box.remove();\n"
             + "document.documentElement.classList.remove('hdgenie-nogallery');\n"
             + "return;\n"

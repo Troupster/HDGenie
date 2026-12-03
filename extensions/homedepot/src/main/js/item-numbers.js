@@ -677,7 +677,7 @@
       var picture = itemImage(parts[i].line);
       if (picture) item.img = picture;
     }
-    if (!numbers.internet && !numbers.sku && !numbers.soSku) {
+    if (!numbers.internet && !numbers.sku && !numbers.soSku && !(pid && document.querySelector('h1'))) {
       if (box) box.remove();
       document.documentElement.classList.remove('hdgenie-nogallery');
       return;

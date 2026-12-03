@@ -42,12 +42,12 @@
     return widthsToBits(widths + C128_STOP);
   }
 
-  function barcodeSvg(bits) {
+  function barcodeSvg(bits, cap) {
     var quiet = 10, modules = bits.length + quiet * 2, height = 44;
     var ratio = window.devicePixelRatio || 1;
     // A whole number of screen pixels per bar, so the bars stay sharp.
     var unit = Math.max(1, Math.round(1.6 * ratio)) / ratio;
-    while (modules * unit > 200 && unit * ratio > 1) unit = (unit * ratio - 1) / ratio;
+    while (modules * unit > (cap || 200) && unit * ratio > 1) unit = (unit * ratio - 1) / ratio;
     var ns = 'http://www.w3.org/2000/svg';
     var svg = document.createElementNS(ns, 'svg');
     svg.setAttribute('viewBox', '0 0 ' + modules + ' ' + height);
@@ -269,6 +269,36 @@
     return '';
   }
 
+  // The picture that goes with a block of Product Details: the selected one of the pictures
+  // nearest above it.
+  function itemImage(line) {
+    var scope = line, images;
+    for (var up = 0; scope && up < 10; up++, scope = scope.parentElement) {
+      images = scope.querySelectorAll('img');
+      if (images.length) break;
+    }
+    if (!scope || !images || !images.length) return '';
+    var best = null, bestScore = -1;
+    for (var i = 0; i < images.length; i++) {
+      var im = images[i], src = im.currentSrc || im.src || '';
+      if (!src || /^data:/.test(src) || im.closest('#' + ID)) continue;
+      var score = 1, mark = im.closest('[aria-selected],[aria-current],[aria-pressed],[aria-checked]');
+      if (mark) {
+        var flag = mark.getAttribute('aria-selected') || mark.getAttribute('aria-current')
+          || mark.getAttribute('aria-pressed') || mark.getAttribute('aria-checked');
+        if (flag === 'true' || flag === 'page' || flag === 'step') score = 3;
+      }
+      // The chosen picture is the one with the darkest, thickest frame.
+      var frame = im.closest('button') || im.parentElement;
+      if (frame && score < 3) {
+        var style = getComputedStyle(frame), colors = (style.borderTopColor || '').match(/\d+/g) || [];
+        if (parseFloat(style.borderTopWidth) >= 2 && colors.length >= 3 && +colors[0] + +colors[1] + +colors[2] < 200) score = 2;
+      }
+      if (score > bestScore) { bestScore = score; best = src; }
+    }
+    return best || '';
+  }
+
   // The first picture of the item, for the card.
   function findImage() {
     var gallery = document.querySelector('[data-component*="MediaGallery"]');
@@ -390,9 +420,27 @@
       var list = el('div', 'flex:1 1 100%;border-top:1px solid #ddd;padding-top:6px;');
       list.appendChild(el('div', caption, 'In this bundle'));
       for (var n = 0; n < ids.length; n++) {
-        var item = numbers.items[ids[n]], itemSku = plainSku(item.sku);
-        var row = (itemSku ? 'SKU ' + itemSku : 'Internet # ' + ids[n]) + (item.model ? ' \u00b7 ' + item.model : '');
-        list.appendChild(el('div', 'font-size:15px;line-height:1.5;font-weight:700;overflow-wrap:anywhere;', row));
+        var item = numbers.items[ids[n]], itemSku = plainSku(item.sku) || plainSku(item.soSku);
+        var row = el('div', 'display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:6px 0;'
+          + (n ? 'border-top:1px solid #e4e4e4;' : ''));
+        if (item.img) {
+          var pic = el('img', 'flex:0 0 auto;width:48px;height:48px;object-fit:contain;background:#fff;border-radius:6px;');
+          pic.src = item.img;
+          pic.alt = '';
+          row.appendChild(pic);
+        }
+        var info = el('div', 'flex:1 1 110px;min-width:0;');
+        info.appendChild(el('div', 'font-size:18px;line-height:1.2;font-weight:700;overflow-wrap:anywhere;',
+          itemSku || ('Internet # ' + ids[n])));
+        if (item.model) info.appendChild(el('div', small, 'Model # ' + item.model));
+        row.appendChild(info);
+        var itemBits = itemSku ? code128(itemSku) : null;
+        if (itemBits) {
+          var frame = el('div', 'flex:0 0 auto;margin-left:auto;background:#fff;border-radius:6px;padding:4px 0;');
+          frame.appendChild(barcodeSvg(itemBits, 150));
+          row.appendChild(frame);
+        }
+        list.appendChild(row);
       }
       box.appendChild(list);
     }
@@ -445,7 +493,7 @@
     var pid = pageId(), parts = [];
     for (i = 0; i < lines.length; i++) {
       var r = read(lines[i]);
-      if (pid && r.internet && r.internet !== pid) parts.push(r);
+      if (pid && r.internet && r.internet !== pid) { r.line = lines[i]; parts.push(r); }
       else merge(fresh, r);
     }
     var key = pid || fresh.internet || '';
@@ -457,7 +505,11 @@
     merge(numbers, fresh);
     for (i = 0; i < parts.length; i++) {
       numbers.items = numbers.items || {};
-      merge(numbers.items[parts[i].internet] || (numbers.items[parts[i].internet] = {}), parts[i]);
+      var item = numbers.items[parts[i].internet] || (numbers.items[parts[i].internet] = {});
+      merge(item, parts[i]);
+      // The picture shown with these numbers: it changes with the item chosen in Product Details.
+      var picture = itemImage(parts[i].line);
+      if (picture) item.img = picture;
     }
     if (!numbers.internet && !numbers.sku && !numbers.soSku) {
       if (box) box.remove();

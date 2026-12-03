@@ -285,7 +285,12 @@
     var lines = document.querySelectorAll('[data-component^="fulfillment:FulfillmentTiles"] p');
     for (var i = 0; i < lines.length; i++) {
       if (!/^\s*Delivering to/i.test(lines[i].textContent || '')) continue;
-      var hit = lines[i].querySelector('a,button,[role="button"],span.sui-cursor-pointer') || lines[i].querySelector('span');
+      // The innermost element that holds the zip: the click handler is on it, not on the wrapper.
+      var inner = lines[i].querySelectorAll('a,button,[role="button"],span'), hit = null;
+      for (var j = 0; j < inner.length; j++) {
+        if (!inner[j].children.length && /\d/.test(inner[j].textContent || '')) hit = inner[j];
+      }
+      if (!hit) hit = lines[i].querySelector('a,button,[role="button"],span');
       if (hit) return hit;
     }
     return null;

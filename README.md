@@ -15,7 +15,8 @@ Click the button below, or manually add this repo url to Morphe Manager: https:/
 
 | Patch | What it does |
 |---|---|
-| SKU at top of item page | Shows the Store SKU #, Internet # and Model # at the top of each item page, instead of far down it, with a barcode of the SKU. |
+| SKU at top of item page | Shows the Store SKU #, Internet # and Model # at the top of each item page, instead of far down it, with a barcode of the SKU. On the web item page it also shows the item's picture inside that card, puts the bay location under it and removes the Best Seller badge and the "Shop <brand>" link. |
+| Remove Shop, Pro Xtra and Store Mode tabs | Removes the Shop, Pro Xtra (account) and Store Mode buttons from the bottom bar. Home and Cart stay. |
 
 The app has two item pages, and The Home Depot decides per account which one is shown. The patch
 covers both:
@@ -26,7 +27,11 @@ covers both:
   without dashes or leading zeros. The numbers are read from the lines the page prints them in,
   found by their labels and not by the site's class names, and for pages that do not print the
   store SKU, from the item data the page was built from. The page's own line beside the
-  breadcrumb is hidden, since the card repeats it.
+  breadcrumb is hidden, since the card repeats it. Numbers once found are kept for the item, so
+  the barcode stays when the page redraws its sections. The item's picture is shown small on the
+  left of the card (tap it to open the big pictures), the bay ("Aisle 24 · Bay 003") is copied
+  to a line under the card once the store's stock has loaded, and the Best Seller badge and the
+  "Shop <brand>" link are hidden.
 - **Native item page:** the Product Details card is moved to the front of the list of components
   the app draws (`SDUIComponent.Page`).
 

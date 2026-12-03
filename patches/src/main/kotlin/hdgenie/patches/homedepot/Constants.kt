@@ -8,6 +8,8 @@ internal object Constants {
     const val EXTENSION = "extensions/homedepot.mpe"
     const val ITEM_PAGE = "Lhdgenie/extension/homedepot/ItemPage;"
 
+    const val NAV_BAR = "Lhdgenie/extension/homedepot/NavBar;"
+
     const val WEB_ITEM_PAGE = "Lhdgenie/extension/homedepot/WebItemPage;"
 
     /** The app's two WebViewClients. Both names are kept by the app. */

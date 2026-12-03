@@ -204,6 +204,76 @@
     return node;
   }
 
+  // The item's own number of the page: the last long number of /p/name/203414066.
+  function pageId() {
+    var m = location.pathname.match(/\/p\/.*?(\d{6,})\/?$/);
+    return m ? m[1] : '';
+  }
+
+  // The bay of the item in the store, e.g. "Aisle 24, Bay 003".
+  var BAY = /Aisle\s*([A-Za-z0-9-]+)\W{0,4}Bay\s*([A-Za-z0-9-]+)/i;
+
+  function findBay() {
+    var found = document.evaluate("//body//text()[contains(.,'Aisle')]", document, null, 7, null);
+    for (var i = 0; i < found.snapshotLength; i++) {
+      var e = found.snapshotItem(i).parentElement;
+      if (!e || e.closest('#' + ID + ',#' + ID + '-bay,script,style,noscript')) continue;
+      for (var up = 0; e && up < 4; up++, e = e.parentElement) {
+        var text = (e.textContent || '').replace(/\s+/g, ' ');
+        if (text.length > 160) break;
+        var m = text.match(BAY);
+        if (m) return 'Aisle ' + m[1] + ' · Bay ' + m[2];
+      }
+    }
+    return '';
+  }
+
+  // The first picture of the item, for the card.
+  function findImage() {
+    var gallery = document.querySelector('[data-component*="MediaGallery"]');
+    var images = (gallery || document).querySelectorAll('img');
+    for (var i = 0; i < images.length; i++) {
+      var im = images[i], src = im.currentSrc || im.src || '';
+      if (!src || /^data:/.test(src) || im.closest('#' + ID)) continue;
+      if (!gallery && src.indexOf('thdstatic') < 0) continue;
+      if (im.complete && im.naturalWidth && im.naturalWidth < 60) continue;
+      return src;
+    }
+    return '';
+  }
+
+  // Hidden with a style sheet, so they stay hidden when the page draws them again.
+  function addStyle() {
+    if (document.getElementById(ID + '-style') || !document.head) return;
+    var style = document.createElement('style');
+    style.id = ID + '-style';
+    style.textContent = '[data-component*="ProductDetailsBadge"],[data-component*="ProductDetailsBrandCollection"]'
+      + '{display:none !important}'
+      + 'html.hdgenie-nogallery [data-component*="MediaGallery"]{display:none !important}';
+    document.head.appendChild(style);
+  }
+
+  // Leftovers the style sheet does not know: a "Best Seller" label or a "Shop ..." link by the title.
+  function hideExtras() {
+    var title = document.querySelector('h1');
+    var area = title && (title.closest('[data-component*="ProductDetails"]') || title.parentElement);
+    for (var up = 0; area && up < 3 && area.parentElement && area.parentElement !== document.body; up++) {
+      if (area.querySelector('a[href]')) break;
+      area = area.parentElement;
+    }
+    if (!area) return;
+    var all = area.querySelectorAll('a,span,div,p');
+    for (var i = 0; i < all.length; i++) {
+      var e = all[i];
+      if (e.closest('#' + ID) || e.children.length > 2) continue;
+      var text = (e.textContent || '').replace(/\s+/g, ' ').trim();
+      if ((e.tagName === 'A' && /^Shop (at )?(the )?\S/i.test(text) && text.length < 60)
+        || /^best seller$/i.test(text)) {
+        e.style.setProperty('display', 'none', 'important');
+      }
+    }
+  }
+
   function fill(box, numbers) {
     while (box.firstChild) box.removeChild(box.firstChild);
 
@@ -212,6 +282,16 @@
     if (!sku) {
       sku = plainSku(numbers.soSku);
       label = 'SO SKU';
+    }
+
+    // Picture and numbers in one block, the barcode beside it or, on a narrow screen, below it.
+    var left = el('div', 'display:flex;align-items:center;gap:10px;flex:1 1 190px;min-width:0;');
+    if (numbers.img) {
+      var thumb = el('img', 'flex:0 0 auto;width:64px;height:64px;object-fit:contain;background:#fff;border-radius:6px;');
+      thumb.src = numbers.img;
+      thumb.alt = '';
+      thumb.addEventListener('click', toggleGallery);
+      left.appendChild(thumb);
     }
 
     var text = el('div', 'flex:1 1 0;min-width:0;');
@@ -228,39 +308,71 @@
     }
     if (numbers.model) text.appendChild(el('div', small, 'Model # ' + numbers.model));
     if (numbers.upc) text.appendChild(el('div', small, 'UPC ' + numbers.upc));
-    box.appendChild(text);
+    left.appendChild(text);
+    box.appendChild(left);
 
     var bits = sku ? code128(sku) : null;
     if (!bits) return;
-    var panel = el('div', 'flex:0 0 auto;background:#fff;border-radius:6px;padding:6px 0;');
+    var panel = el('div', 'flex:0 0 auto;margin-left:auto;background:#fff;border-radius:6px;padding:6px 0;');
     panel.appendChild(barcodeSvg(bits));
     box.appendChild(panel);
   }
 
+  var galleryOpen = false, lastKey = '';
+
+  function toggleGallery() {
+    galleryOpen = !galleryOpen;
+    document.documentElement.classList.toggle('hdgenie-nogallery', !galleryOpen);
+    if (galleryOpen) {
+      var gallery = document.querySelector('[data-component*="MediaGallery"]');
+      if (gallery && gallery.scrollIntoView) gallery.scrollIntoView({ block: 'center' });
+    }
+  }
+
+  // What was learned about each item. The page draws its sections lazily and may take the line
+  // with the numbers away again, so a number once found is kept and never replaced by less.
+  var known = {}, bays = {};
+
   function sync() {
     timer = 0;
-    var box = document.getElementById(ID), lines = findLines(), numbers = {}, i;
+    addStyle();
+    var box = document.getElementById(ID), bay = document.getElementById(ID + '-bay');
+    var lines = findLines(), fresh = {}, i;
     // A line that prints a store SKU is read first.
     lines.sort(function (a, b) {
       return (/SKU #/.test(b.textContent) ? 1 : 0) - (/SKU #/.test(a.textContent) ? 1 : 0);
     });
-    for (i = 0; i < lines.length; i++) merge(numbers, read(lines[i]));
+    for (i = 0; i < lines.length; i++) merge(fresh, read(lines[i]));
+    var key = pageId() || fresh.internet || '';
+    if (key !== lastKey) {
+      lastKey = key;
+      galleryOpen = false;
+    }
+    var numbers = key ? (known[key] || (known[key] = {})) : fresh;
+    merge(numbers, fresh);
     if (!numbers.internet && !numbers.sku && !numbers.soSku) {
       if (box) box.remove();
+      if (bay) bay.remove();
+      document.documentElement.classList.remove('hdgenie-nogallery');
       return;
     }
     if (numbers.internet && !numbers.sku) {
       var extra = lookup(numbers.internet);
       if (extra) merge(numbers, extra);
     }
+    var img = findImage();
+    if (img) numbers.img = img;
+
     if (!box || !box.isConnected) {
       var spot = findSpot();
       if (!spot || !spot.parentElement) return;
-      box = el('div', 'display:flex;align-items:center;gap:12px;box-sizing:border-box;margin:8px 12px;padding:10px 12px;'
+      box = el('div', 'display:flex;flex-wrap:wrap;align-items:center;gap:10px 12px;box-sizing:border-box;margin:8px 12px;padding:10px 12px;'
         + 'background:#f5f5f5;border-radius:8px;color:#222;text-align:left;user-select:text;-webkit-user-select:text;');
       box.id = ID;
       spot.parentElement.insertBefore(box, spot);
+      bay = null;
     }
+
     // The page's own line above the title repeats the card and wraps badly beside the breadcrumb.
     var title = document.querySelector('h1');
     for (i = 0; title && i < lines.length; i++) {
@@ -268,10 +380,32 @@
         lines[i].style.setProperty('display', 'none', 'important');
       }
     }
-    var key = JSON.stringify(numbers);
-    if (box.getAttribute('data-key') === key) return;
-    box.setAttribute('data-key', key);
-    fill(box, numbers);
+    hideExtras();
+    // The big pictures stay hidden until the one in the card is tapped.
+    document.documentElement.classList.toggle('hdgenie-nogallery', !!numbers.img && !galleryOpen);
+
+    var stamp = JSON.stringify(numbers);
+    if (box.getAttribute('data-key') !== stamp) {
+      box.setAttribute('data-key', stamp);
+      fill(box, numbers);
+    }
+
+    // The bay, right under the card. It is known once the store's stock has loaded.
+    var place = findBay();
+    if (place) bays[key || '_'] = place;
+    var where = bays[key || '_'];
+    if (where) {
+      if (!bay || !bay.isConnected || bay.previousSibling !== box) {
+        if (bay) bay.remove();
+        bay = el('div', 'box-sizing:border-box;margin:-2px 12px 8px;padding:8px 12px;background:#fff1e6;'
+          + 'border-left:4px solid #f96302;border-radius:6px;color:#222;font-size:15px;font-weight:700;');
+        bay.id = ID + '-bay';
+        box.parentElement.insertBefore(bay, box.nextSibling);
+      }
+      if (bay.textContent !== where) bay.textContent = where;
+    } else if (bay) {
+      bay.remove();
+    }
   }
 
   function later() {

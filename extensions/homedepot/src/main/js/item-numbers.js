@@ -301,6 +301,53 @@
     return zip.length < 12 ? zip : '';
   }
 
+  // Breadcrumbs: the last two, shown in the card; the page's own row is hidden.
+  var crumbLinks = [];
+  function readCrumbs() {
+    var nav = document.querySelector('[data-component^="breadcrumbs"]');
+    if (!nav) return '';
+    var links = nav.querySelectorAll('a'), found = [];
+    for (var i = 0; i < links.length; i++) {
+      var t = (links[i].textContent || '').trim();
+      if (t && t !== '...' && t !== '\u2026' && !/^home$/i.test(t)) found.push({ t: t, a: links[i] });
+    }
+    if (!found.length) return '';
+    found = found.slice(-2);
+    crumbLinks = found.map(function (f) { return f.a; });
+    nav.style.setProperty('display', 'none', 'important');
+    return found.map(function (f) { return f.t; }).join('\u2002/\u2002');
+  }
+
+  // The page's collapsible sections, reached from the tabs in the card.
+  var SECTIONS = [['Details', 'Product Details'], ['Specs', 'Specifications'], ['Q&A', 'Questions & Answers'], ['Reviews', 'Customer Reviews']];
+  function sectionButton(title) {
+    var r = document.evaluate("//body//text()[normalize-space(.)='" + title + "']", document, null, 7, null);
+    for (var i = 0; i < r.snapshotLength; i++) {
+      var p = r.snapshotItem(i).parentElement;
+      if (!p || p.closest('#' + ID)) continue;
+      var b = p.closest('button,[role="button"],[aria-expanded],summary');
+      if (b) return b;
+      var node = p;
+      for (var n = 0; n < 4 && node.parentElement && (node.parentElement.textContent || '').length < 150; n++) node = node.parentElement;
+      return node;
+    }
+    return null;
+  }
+  function sectionsFound() {
+    var out = [];
+    for (var i = 0; i < SECTIONS.length; i++) if (sectionButton(SECTIONS[i][1])) out.push(i);
+    return out;
+  }
+  function openSection(i, box) {
+    var b = sectionButton(SECTIONS[i][1]);
+    if (!b) return;
+    if (b.getAttribute('aria-expanded') !== 'true') b.click();
+    setTimeout(function () {
+      var top = b.getBoundingClientRect().top + (window.pageYOffset || 0) - box.offsetHeight - 8;
+      window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
+    }, 250);
+  }
+
   // "Check Nearby Stores", moved into the card.
   function nearbyLink() {
     var links = document.querySelectorAll('[data-component^="fulfillment:FulfillmentTiles"] a,[data-component^="fulfillment:FulfillmentTiles"] button');
@@ -409,7 +456,7 @@
     var F = '[data-component^="fulfillment:FulfillmentTiles"]';
     style.textContent = '[data-component*="ProductDetailsBadge"],[data-component*="ProductDetailsBrandCollection"],'
       + '[data-component*="CountdownTimer"],[data-component^="product-info-bar"]'
-      + ',[data-component^="sponsored-content"]'
+      + ',[data-component^="sponsored-content"],[data-component*="ProductDetailsRatings"]'
       + '{display:none !important}'
       + 'html.hdgenie-nogallery [data-component*="MediaGallery"]{display:none !important}';
     document.head.appendChild(style);
@@ -475,7 +522,7 @@
     }
 
     // The store at the top left and the stars at the top right.
-    if (numbers.store || numbers.zip || numbers.rating) {
+    if (numbers.store || numbers.zip || numbers.crumbs) {
       var top = el('div', 'flex:1 1 100%;display:flex;align-items:center;justify-content:space-between;gap:8px;');
       // "Pickup at Costa Mesa | 92626": each part presses the page's own link.
       var left2 = el('div', 'min-width:0;display:flex;align-items:center;gap:6px;font-size:13px;font-weight:700;'
@@ -490,13 +537,10 @@
         left2.appendChild(zip);
       }
       top.appendChild(left2);
-      if (numbers.rating) {
-        var filled = Math.max(0, Math.min(5, Math.round(numbers.rating)));
-        var rate = el('div', 'flex:0 0 auto;font-size:15px;line-height:1;color:#f96302;white-space:nowrap;',
-          new Array(filled + 1).join('\u2605') + new Array(6 - filled).join('\u2606')
-          + (numbers.reviews ? ' (' + numbers.reviews + ')' : ''));
-        rate.addEventListener('click', function () { var b = ratingButton(); if (b) b.click(); });
-        top.appendChild(rate);
+      if (numbers.crumbs) {
+        var crumb = el('div', 'flex:0 1 auto;min-width:0;max-width:55%;font-size:12px;color:' + GREY + ';white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:right;', numbers.crumbs);
+        crumb.addEventListener('click', function () { var l = crumbLinks[crumbLinks.length - 1]; if (l) l.click(); });
+        top.appendChild(crumb);
       }
       box.appendChild(top);
     }
@@ -685,12 +729,17 @@
     var zip = readZip();
     if (zip) numbers.zip = zip;
     if (readNearby()) numbers.nearby = true;
-    var rating = readRating();
-    if (rating) { numbers.rating = rating.value; numbers.reviews = rating.count; }
+    var crumbs = readCrumbs();
+    if (crumbs) numbers.crumbs = crumbs;
     var stock = findStock();
     var delivery = readTiles();
     if (delivery) numbers.delivery = delivery;
     hideMapLinks();
+    // Delivery Details, the checkout box and the rest of the tiles go once the card holds what they said.
+    if (numbers.store) {
+      var tiles = document.querySelector('[data-component^="fulfillment:FulfillmentTiles"]');
+      if (tiles) tiles.style.setProperty('display', 'none', 'important');
+    }
     if (stock) numbers.stock = stock;
     var price = findPrice();
     if (price) {
@@ -736,6 +785,23 @@
     } else if (bay) {
       bay.remove();
     }
+
+    // The tabs for the page's sections, last in the card.
+    var found = sectionsFound(), tabKey = found.join(',');
+    var tabs = box.querySelector('#' + ID + '-tabs');
+    if (tabs && tabs.getAttribute('data-k') !== tabKey) { tabs.remove(); tabs = null; }
+    if (!tabs && found.length) {
+      tabs = el('div', 'flex:1 1 100%;display:flex;gap:6px;');
+      tabs.id = ID + '-tabs';
+      tabs.setAttribute('data-k', tabKey);
+      found.forEach(function (idx) {
+        var tab = el('div', 'flex:1 1 0;text-align:center;padding:7px 2px;background:#fff;border:1px solid #d9d9d9;border-radius:6px;'
+          + 'font-size:13px;font-weight:700;color:#333;', SECTIONS[idx][0]);
+        tab.addEventListener('click', function () { openSection(idx, box); });
+        tabs.appendChild(tab);
+      });
+    }
+    if (tabs && box.lastChild !== tabs) box.appendChild(tabs);
 
     // While one of the page's windows (the store choice, say) is open, the card steps aside.
     box.style.display = modalOpen() ? 'none' : 'flex';

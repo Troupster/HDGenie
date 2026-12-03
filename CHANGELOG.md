@@ -1,3 +1,9 @@
+## [1.4.0](https://github.com/Troupster/HDGenie/compare/v1.3.0...v1.4.0) (2026-12-03)
+
+### ✨ New Features
+
+* list each bundle item's SKU in the card once its Product Details are opened ([55cb771](https://github.com/Troupster/HDGenie/commit/55cb771fb8a7e18c789d2d01c7c9b6e17e24a5af))
+
 ## [1.3.0](https://github.com/Troupster/HDGenie/compare/v1.2.0...v1.3.0) (2026-12-03)
 
 ### ✨ New Features

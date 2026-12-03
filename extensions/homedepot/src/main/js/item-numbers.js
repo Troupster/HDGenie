@@ -398,11 +398,12 @@
     var caption = 'font-size:11px;line-height:1.2;letter-spacing:.06em;text-transform:uppercase;color:' + GREY + ';';
     var large = 'font-size:22px;line-height:1.2;font-weight:700;overflow-wrap:anywhere;';
     var small = 'font-size:12px;line-height:1.4;color:' + GREY + ';overflow-wrap:anywhere;';
+    // The item's title first, also on items without a SKU such as bundles.
+    if (numbers.title) {
+      text.appendChild(el('div', 'font-size:13px;line-height:1.25;font-weight:700;margin-bottom:3px;display:-webkit-box;'
+        + '-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;', numbers.title));
+    }
     if (sku) {
-      if (numbers.title) {
-        text.appendChild(el('div', 'font-size:13px;line-height:1.25;font-weight:700;margin-bottom:3px;display:-webkit-box;'
-          + '-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;', numbers.title));
-      }
       text.appendChild(el('div', large + 'margin-bottom:4px;', (label === 'SO SKU' ? 'SO ' : '') + sku));
       if (numbers.internet) text.appendChild(el('div', small, 'Internet # ' + numbers.internet));
     } else if (numbers.internet) {

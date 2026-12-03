@@ -30,8 +30,9 @@ covers both:
   breadcrumb is hidden, since the card repeats it. Numbers once found are kept for the item, so
   the barcode stays when the page redraws its sections. The item's picture is shown small on the
   left of the card (tap it to open the big pictures), the bay ("Aisle 24 · Bay 003") is copied
-  to a line under the card once the store's stock has loaded, and the Best Seller badge and the
-  "Shop <brand>" link are hidden.
+  to a line under the card once the store's stock has loaded, and the price is moved into the card above
+  the barcode, the whole badge slot, the "Shop <brand>" link, the Cyber Deals promo and the page's
+  own number line and price are hidden, and the card is sticky at the top while the page scrolls.
 - **Native item page:** the Product Details card is moved to the front of the list of components
   the app draws (`SDUIComponent.Page`).
 

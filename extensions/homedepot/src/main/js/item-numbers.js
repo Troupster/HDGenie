@@ -247,7 +247,8 @@
     if (document.getElementById(ID + '-style') || !document.head) return;
     var style = document.createElement('style');
     style.id = ID + '-style';
-    style.textContent = '[data-component*="ProductDetailsBadge"],[data-component*="ProductDetailsBrandCollection"]'
+    style.textContent = '[data-component*="ProductDetailsBadge"],[data-component*="ProductDetailsBrandCollection"],'
+      + '[data-component*="CountdownTimer"],[data-component^="product-info-bar"]'
       + '{display:none !important}'
       + 'html.hdgenie-nogallery [data-component*="MediaGallery"]{display:none !important}';
     document.head.appendChild(style);
@@ -272,6 +273,28 @@
         e.style.setProperty('display', 'none', 'important');
       }
     }
+  }
+
+  // The price of the item: the first price block of the page, as "$69.67" or "$248.00/bundle".
+  function findPrice() {
+    var blocks = document.querySelectorAll('[data-component^="price:Price"]');
+    for (var i = 0; i < blocks.length; i++) {
+      if (blocks[i].closest('#' + ID)) continue;
+      var m = (blocks[i].textContent || '').match(/\$\s?[\d,]+(?:\.\d{2})?(?:\s*\/\s*[A-Za-z]+)?/);
+      if (m) return { text: m[0].replace(/\s+/g, ''), block: blocks[i] };
+    }
+    return null;
+  }
+
+  // The child of the page's tall container that holds the spot, so a sticky card has the whole
+  // page to stay in.
+  function stickyAnchor(spot) {
+    var tall = document.documentElement.scrollHeight * 0.8;
+    while (spot.parentElement && spot.parentElement !== document.body
+      && spot.parentElement.getBoundingClientRect().height < tall) {
+      spot = spot.parentElement;
+    }
+    return spot;
   }
 
   function fill(box, numbers) {
@@ -312,10 +335,18 @@
     box.appendChild(left);
 
     var bits = sku ? code128(sku) : null;
-    if (!bits) return;
-    var panel = el('div', 'flex:0 0 auto;margin-left:auto;background:#fff;border-radius:6px;padding:6px 0;');
-    panel.appendChild(barcodeSvg(bits));
-    box.appendChild(panel);
+    if (!bits && !numbers.price) return;
+    // Price above the barcode.
+    var right = el('div', 'flex:0 0 auto;margin-left:auto;display:flex;flex-direction:column;align-items:stretch;gap:6px;');
+    if (numbers.price) {
+      right.appendChild(el('div', 'font-size:22px;line-height:1.1;font-weight:700;text-align:center;color:#c8102e;', numbers.price));
+    }
+    if (bits) {
+      var panel = el('div', 'background:#fff;border-radius:6px;padding:6px 0;');
+      panel.appendChild(barcodeSvg(bits));
+      right.appendChild(panel);
+    }
+    box.appendChild(right);
   }
 
   var galleryOpen = false, lastKey = '';
@@ -336,7 +367,7 @@
   function sync() {
     timer = 0;
     addStyle();
-    var box = document.getElementById(ID), bay = document.getElementById(ID + '-bay');
+    var box = document.getElementById(ID), bay = null;
     var lines = findLines(), fresh = {}, i;
     // A line that prints a store SKU is read first.
     lines.sort(function (a, b) {
@@ -352,7 +383,6 @@
     merge(numbers, fresh);
     if (!numbers.internet && !numbers.sku && !numbers.soSku) {
       if (box) box.remove();
-      if (bay) bay.remove();
       document.documentElement.classList.remove('hdgenie-nogallery');
       return;
     }
@@ -366,8 +396,11 @@
     if (!box || !box.isConnected) {
       var spot = findSpot();
       if (!spot || !spot.parentElement) return;
-      box = el('div', 'display:flex;flex-wrap:wrap;align-items:center;gap:10px 12px;box-sizing:border-box;margin:8px 12px;padding:10px 12px;'
-        + 'background:#f5f5f5;border-radius:8px;color:#222;text-align:left;user-select:text;-webkit-user-select:text;');
+      spot = stickyAnchor(spot);
+      // Sticky: the card stays at the top of the screen while the page scrolls.
+      box = el('div', 'position:sticky;top:0;z-index:2147483000;display:flex;flex-wrap:wrap;align-items:center;gap:10px 12px;'
+        + 'box-sizing:border-box;margin:0 0 8px;padding:10px 12px;background:#f5f5f5;border-bottom:1px solid #ddd;'
+        + 'box-shadow:0 2px 6px rgba(0,0,0,.15);color:#222;text-align:left;user-select:text;-webkit-user-select:text;');
       box.id = ID;
       spot.parentElement.insertBefore(box, spot);
       bay = null;
@@ -384,23 +417,31 @@
     // The big pictures stay hidden until the one in the card is tapped.
     document.documentElement.classList.toggle('hdgenie-nogallery', !!numbers.img && !galleryOpen);
 
+    // The price moves into the card, and the page's own copy is hidden.
+    var price = findPrice();
+    if (price) {
+      numbers.price = price.text;
+      price.block.style.setProperty('display', 'none', 'important');
+    }
+
     var stamp = JSON.stringify(numbers);
     if (box.getAttribute('data-key') !== stamp) {
       box.setAttribute('data-key', stamp);
       fill(box, numbers);
+      bay = null;
     }
 
     // The bay, right under the card. It is known once the store's stock has loaded.
     var place = findBay();
     if (place) bays[key || '_'] = place;
     var where = bays[key || '_'];
+    bay = box.querySelector('#' + ID + '-bay');
     if (where) {
-      if (!bay || !bay.isConnected || bay.previousSibling !== box) {
-        if (bay) bay.remove();
-        bay = el('div', 'box-sizing:border-box;margin:-2px 12px 8px;padding:8px 12px;background:#fff1e6;'
-          + 'border-left:4px solid #f96302;border-radius:6px;color:#222;font-size:15px;font-weight:700;');
+      if (!bay) {
+        bay = el('div', 'flex:1 1 100%;box-sizing:border-box;padding:6px 10px;background:#fff1e6;'
+          + 'border-left:4px solid #f96302;border-radius:6px;font-size:15px;font-weight:700;');
         bay.id = ID + '-bay';
-        box.parentElement.insertBefore(bay, box.nextSibling);
+        box.appendChild(bay);
       }
       if (bay.textContent !== where) bay.textContent = where;
     } else if (bay) {

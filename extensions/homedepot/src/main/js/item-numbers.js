@@ -729,6 +729,8 @@
     var zip = readZip();
     if (zip) numbers.zip = zip;
     if (readNearby()) numbers.nearby = true;
+    var rating = readRating();
+    if (rating) numbers.rating = rating.value;
     var crumbs = readCrumbs();
     if (crumbs) numbers.crumbs = crumbs;
     var stock = findStock();
@@ -787,7 +789,7 @@
     }
 
     // The tabs for the page's sections, last in the card.
-    var found = sectionsFound(), tabKey = found.join(',');
+    var found = sectionsFound(), tabKey = found.join(',') + '|' + (numbers.rating || '');
     var tabs = box.querySelector('#' + ID + '-tabs');
     if (tabs && tabs.getAttribute('data-k') !== tabKey) { tabs.remove(); tabs = null; }
     if (!tabs && found.length) {
@@ -797,6 +799,10 @@
       found.forEach(function (idx) {
         var tab = el('div', 'flex:1 1 0;text-align:center;padding:7px 2px;background:#fff;border:1px solid #d9d9d9;border-radius:6px;'
           + 'font-size:13px;font-weight:700;color:#333;', SECTIONS[idx][0]);
+        if (idx === 3 && numbers.rating) {
+          var filled = Math.max(0, Math.min(5, Math.round(numbers.rating)));
+          tab.appendChild(el('div', 'font-size:11px;line-height:1;color:#f96302;margin-top:2px;', new Array(filled + 1).join('\u2605') + new Array(6 - filled).join('\u2606')));
+        }
         tab.addEventListener('click', function () { openSection(idx, box); });
         tabs.appendChild(tab);
       });

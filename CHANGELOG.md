@@ -1,3 +1,10 @@
+## [1.9.0](https://github.com/Troupster/HDGenie/compare/v1.8.0...v1.9.0) (2026-12-03)
+
+### ✨ New Features
+
+* delivery count and timeframe in the card, hide the Pickup and Delivery tiles ([b1faa58](https://github.com/Troupster/HDGenie/commit/b1faa58e66dcbe39b67159a1aedff965c7a2860b))
+* store and stars at the top of the card, no duplicate stock row, start page without own search box ([cd9b2a9](https://github.com/Troupster/HDGenie/commit/cd9b2a9cad7f743ce3b3edd97c2106845034d1fb))
+
 ## [1.8.0](https://github.com/Troupster/HDGenie/compare/v1.7.0...v1.8.0) (2026-12-03)
 
 ### ✨ New Features

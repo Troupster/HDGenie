@@ -1,10 +1,10 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.8.0",
+  "version": "1.9.0",
   "patches": [
     {
       "name": "Blank start page with animation",
-      "description": "Replaces the home page with a blank page that has a search box and the startup animation.",
+      "description": "Replaces the home page with a blank page that has the startup animation.",
       "default": true,
       "category": null,
       "compatiblePackages": [

@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-03T18:41:54",
-  "description": "## [1.11.4](https://github.com/Troupster/HDGenie/compare/v1.11.3...v1.11.4) (2026-12-03)\n\n### 🐛 Bug Fixes\n\n* reload when another style or size is chosen so the card follows ([7d98c72](https://github.com/Troupster/HDGenie/commit/7d98c72ffc74b1b418d729a4c5860218dbf516fe))",
-  "download_url": "https://github.com/Troupster/HDGenie/releases/download/v1.11.4/patches-1.11.4.mpp",
+  "created_at": "2026-12-03T18:45:10",
+  "description": "## [1.12.0](https://github.com/Troupster/HDGenie/compare/v1.11.4...v1.12.0) (2026-12-03)\n\n### ✨ New Features\n\n* collapse wrappers left empty by hidden parts so content moves up under the card ([b631d85](https://github.com/Troupster/HDGenie/commit/b631d8565a55ed65552556e0b789a0df3ba693df))\n\n### 🐛 Bug Fixes\n\n* hide the page the moment another style is chosen, then reload ([7c27d29](https://github.com/Troupster/HDGenie/commit/7c27d29f87d476bed5d19231294a1a0bac6edc9d))",
+  "download_url": "https://github.com/Troupster/HDGenie/releases/download/v1.12.0/patches-1.12.0.mpp",
   "signature_download_url": "",
-  "version": "1.11.4"
+  "version": "1.12.0"
 }

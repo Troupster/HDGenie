@@ -1,3 +1,9 @@
+## [1.2.0](https://github.com/Troupster/HDGenie/compare/v1.1.1...v1.2.0) (2026-12-03)
+
+### ✨ New Features
+
+* slimmer item page, bay under the card, remove Shop/Pro Xtra/Store Mode tabs ([041d001](https://github.com/Troupster/HDGenie/commit/041d001b715e3bbb07bae61eb4e2fe75c6ee41b0))
+
 ## [1.1.1](https://github.com/Troupster/HDGenie/compare/v1.1.0...v1.1.1) (2026-11-30)
 
 ### 🐛 Bug Fixes

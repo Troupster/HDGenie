@@ -1,3 +1,9 @@
+## [1.11.2](https://github.com/Troupster/HDGenie/compare/v1.11.1...v1.11.2) (2026-12-03)
+
+### 🐛 Bug Fixes
+
+* card on bundles before Product Details is opened; sponsored banner hidden from page start ([084aa28](https://github.com/Troupster/HDGenie/commit/084aa283bedc1a0f3ba3bdf566251ad9c81de3bd))
+
 ## [1.11.1](https://github.com/Troupster/HDGenie/compare/v1.11.0...v1.11.1) (2026-12-03)
 
 ### 🐛 Bug Fixes

@@ -1,3 +1,9 @@
+## [1.13.0](https://github.com/Troupster/HDGenie/compare/v1.12.0...v1.13.0) (2026-12-03)
+
+### ✨ New Features
+
+* hide returns and Pro Xtra card offers; trim blank space under the card ([cf5e185](https://github.com/Troupster/HDGenie/commit/cf5e1850f989ebd62b55ac91abe477b84314f343))
+
 ## [1.12.0](https://github.com/Troupster/HDGenie/compare/v1.11.4...v1.12.0) (2026-12-03)
 
 ### ✨ New Features

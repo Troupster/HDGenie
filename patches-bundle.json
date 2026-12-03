@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-03T13:49:45",
-  "description": "## [1.11.3](https://github.com/Troupster/HDGenie/compare/v1.11.2...v1.11.3) (2026-12-03)\n\n### 🐛 Bug Fixes\n\n* zip press clicks the innermost zip element ([320ee29](https://github.com/Troupster/HDGenie/commit/320ee2906087c73d9475e232eb25854340dc1050))",
-  "download_url": "https://github.com/Troupster/HDGenie/releases/download/v1.11.3/patches-1.11.3.mpp",
+  "created_at": "2026-12-03T18:41:54",
+  "description": "## [1.11.4](https://github.com/Troupster/HDGenie/compare/v1.11.3...v1.11.4) (2026-12-03)\n\n### 🐛 Bug Fixes\n\n* reload when another style or size is chosen so the card follows ([7d98c72](https://github.com/Troupster/HDGenie/commit/7d98c72ffc74b1b418d729a4c5860218dbf516fe))",
+  "download_url": "https://github.com/Troupster/HDGenie/releases/download/v1.11.4/patches-1.11.4.mpp",
   "signature_download_url": "",
-  "version": "1.11.3"
+  "version": "1.11.4"
 }

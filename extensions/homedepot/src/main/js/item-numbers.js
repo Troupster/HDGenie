@@ -666,6 +666,7 @@
     // old numbers linger. A fresh load of the new address starts the card clean.
     if (pid && lastPid && pid !== lastPid) {
       lastPid = pid;
+      document.documentElement.classList.add('hdgenie-hide');
       try { location.reload(); } catch (e) { /* ignored */ }
       return;
     }
@@ -855,6 +856,27 @@
   function later() {
     if (!timer) timer = setTimeout(sync, 150);
   }
+
+  // The page changes address without a load when another style is chosen. Caught at that moment, the
+  // page is hidden and loaded afresh before the new item is drawn, so the old and the new never show.
+  ['pushState', 'replaceState'].forEach(function (name) {
+    var original = history[name];
+    if (!original || original.__hdgenie) return;
+    var wrapped = function () {
+      var result = original.apply(this, arguments);
+      try {
+        var now = pageId();
+        if (now && lastPid && now !== lastPid) {
+          lastPid = now;
+          document.documentElement.classList.add('hdgenie-hide');
+          location.reload();
+        }
+      } catch (e) { /* ignored */ }
+      return result;
+    };
+    wrapped.__hdgenie = true;
+    history[name] = wrapped;
+  });
 
   new MutationObserver(later).observe(document.documentElement, { childList: true, subtree: true, characterData: true });
   later();

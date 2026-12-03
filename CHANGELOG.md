@@ -1,3 +1,9 @@
+## [1.5.0](https://github.com/Troupster/HDGenie/compare/v1.4.1...v1.5.0) (2026-12-03)
+
+### ✨ New Features
+
+* item title in the card, fix qty in stock, hide duplicate bay and store map link ([04a1fe4](https://github.com/Troupster/HDGenie/commit/04a1fe47519dd60238071d3eeb83c2e8059bf5c0))
+
 ## [1.4.1](https://github.com/Troupster/HDGenie/compare/v1.4.0...v1.4.1) (2026-12-03)
 
 ### 🐛 Bug Fixes

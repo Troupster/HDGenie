@@ -523,9 +523,9 @@
 
     // The store at the top left and the stars at the top right.
     if (numbers.store || numbers.zip || numbers.crumbs) {
-      var top = el('div', 'flex:1 1 100%;display:flex;align-items:center;justify-content:space-between;gap:8px;');
+      var top = el('div', 'flex:1 1 100%;min-width:0;display:flex;align-items:center;justify-content:space-between;gap:8px;');
       // "Pickup at Costa Mesa | 92626": each part presses the page's own link.
-      var left2 = el('div', 'min-width:0;display:flex;align-items:center;gap:6px;font-size:13px;font-weight:700;'
+      var left2 = el('div', 'flex:0 1 auto;min-width:0;display:flex;align-items:center;gap:6px;font-size:13px;font-weight:700;'
         + 'white-space:nowrap;overflow:hidden;');
       var place = el('div', 'min-width:0;overflow:hidden;text-overflow:ellipsis;color:#f96302;text-decoration:underline;', numbers.store || '');
       place.addEventListener('click', function () { var l = storeLink(); if (l) l.click(); });
@@ -538,7 +538,7 @@
       }
       top.appendChild(left2);
       if (numbers.crumbs) {
-        var crumb = el('div', 'flex:0 1 auto;min-width:0;max-width:55%;font-size:12px;color:' + GREY + ';white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:right;', numbers.crumbs);
+        var crumb = el('div', 'flex:1 1 0;min-width:0;font-size:11px;line-height:1.2;color:' + GREY + ';white-space:normal;overflow-wrap:anywhere;text-align:right;', numbers.crumbs);
         crumb.addEventListener('click', function () { var l = crumbLinks[crumbLinks.length - 1]; if (l) l.click(); });
         top.appendChild(crumb);
       }
@@ -700,6 +700,13 @@
       box.id = ID;
       spot.parentElement.insertBefore(box, spot);
       bay = null;
+    }
+
+    // The page grew after the card was placed: move it up to a container that spans the page, so it stays put.
+    if (box.parentElement && box.parentElement !== document.body
+        && box.parentElement.getBoundingClientRect().height < document.documentElement.scrollHeight * 0.8) {
+      var higher = stickyAnchor(box);
+      if (higher !== box && higher.parentElement) higher.parentElement.insertBefore(box, higher);
     }
 
     // The page's own line above the title repeats the card and wraps badly beside the breadcrumb.

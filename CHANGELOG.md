@@ -1,3 +1,10 @@
+## [1.11.0](https://github.com/Troupster/HDGenie/compare/v1.10.1...v1.11.0) (2026-12-03)
+
+### ✨ New Features
+
+* section tabs in the card, breadcrumbs replace stars, drop Delivery Details, Q&A link and checkout box ([2b73904](https://github.com/Troupster/HDGenie/commit/2b73904dab2ee07e70859a6206c3aaafa2dbf423))
+* stars under the Reviews tab ([505c12c](https://github.com/Troupster/HDGenie/commit/505c12c681a4259cb51c85ea55d8b05213c2af52))
+
 ## [1.10.1](https://github.com/Troupster/HDGenie/compare/v1.10.0...v1.10.1) (2026-12-03)
 
 ### 🐛 Bug Fixes

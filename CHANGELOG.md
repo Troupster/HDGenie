@@ -1,3 +1,13 @@
+## [1.6.0](https://github.com/Troupster/HDGenie/compare/v1.5.0...v1.6.0) (2026-12-03)
+
+### ✨ New Features
+
+* bundle items get a picture and a barcode each ([9fdffd0](https://github.com/Troupster/HDGenie/commit/9fdffd0babd930e207ecfea56849467b0c8a3c98))
+
+### 🐛 Bug Fixes
+
+* show the item title in the card on items without a SKU ([c47b803](https://github.com/Troupster/HDGenie/commit/c47b803f576c0e58e62e0d3140adca3c7a1dcaba))
+
 ## [1.5.0](https://github.com/Troupster/HDGenie/compare/v1.4.1...v1.5.0) (2026-12-03)
 
 ### ✨ New Features

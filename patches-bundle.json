@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-03T13:19:31",
-  "description": "## [1.10.1](https://github.com/Troupster/HDGenie/compare/v1.10.0...v1.10.1) (2026-12-03)\n\n### 🐛 Bug Fixes\n\n* zip code lookup (span, not link), hide Delivering-to box; hide sponsored banners ([e86392d](https://github.com/Troupster/HDGenie/commit/e86392dfd0abba45a0853194dbe8d90d87640247))",
-  "download_url": "https://github.com/Troupster/HDGenie/releases/download/v1.10.1/patches-1.10.1.mpp",
+  "created_at": "2026-12-03T13:23:46",
+  "description": "## [1.11.0](https://github.com/Troupster/HDGenie/compare/v1.10.1...v1.11.0) (2026-12-03)\n\n### ✨ New Features\n\n* section tabs in the card, breadcrumbs replace stars, drop Delivery Details, Q&A link and checkout box ([2b73904](https://github.com/Troupster/HDGenie/commit/2b73904dab2ee07e70859a6206c3aaafa2dbf423))\n* stars under the Reviews tab ([505c12c](https://github.com/Troupster/HDGenie/commit/505c12c681a4259cb51c85ea55d8b05213c2af52))",
+  "download_url": "https://github.com/Troupster/HDGenie/releases/download/v1.11.0/patches-1.11.0.mpp",
   "signature_download_url": "",
-  "version": "1.10.1"
+  "version": "1.11.0"
 }

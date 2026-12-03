@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-03T12:36:34",
-  "description": "## [1.7.0](https://github.com/Troupster/HDGenie/compare/v1.6.0...v1.7.0) (2026-12-03)\n\n### ✨ New Features\n\n* condense the Pickup and Delivery tiles, hide store stock row and Store Map link ([45e0728](https://github.com/Troupster/HDGenie/commit/45e0728a7221cdaf36faf9a64a8bcffeb59d09a5))",
-  "download_url": "https://github.com/Troupster/HDGenie/releases/download/v1.7.0/patches-1.7.0.mpp",
+  "created_at": "2026-12-03T12:47:11",
+  "description": "## [1.8.0](https://github.com/Troupster/HDGenie/compare/v1.7.0...v1.8.0) (2026-12-03)\n\n### ✨ New Features\n\n* blank start page with the startup animation; hide item pages until the card is ready ([30f52a5](https://github.com/Troupster/HDGenie/commit/30f52a59cdd249e81aaaca888fc0e28eeb1ded61))",
+  "download_url": "https://github.com/Troupster/HDGenie/releases/download/v1.8.0/patches-1.8.0.mpp",
   "signature_download_url": "",
-  "version": "1.7.0"
+  "version": "1.8.0"
 }

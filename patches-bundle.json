@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-03T13:07:36",
-  "description": "## [1.10.0](https://github.com/Troupster/HDGenie/compare/v1.9.0...v1.10.0) (2026-12-03)\n\n### ✨ New Features\n\n* zip beside the store, Check Nearby in the bay row, card steps aside for the store window ([91a0910](https://github.com/Troupster/HDGenie/commit/91a0910807cacc13cd8bb56c1c529b088ad092b7))",
-  "download_url": "https://github.com/Troupster/HDGenie/releases/download/v1.10.0/patches-1.10.0.mpp",
+  "created_at": "2026-12-03T13:19:31",
+  "description": "## [1.10.1](https://github.com/Troupster/HDGenie/compare/v1.10.0...v1.10.1) (2026-12-03)\n\n### 🐛 Bug Fixes\n\n* zip code lookup (span, not link), hide Delivering-to box; hide sponsored banners ([e86392d](https://github.com/Troupster/HDGenie/commit/e86392dfd0abba45a0853194dbe8d90d87640247))",
+  "download_url": "https://github.com/Troupster/HDGenie/releases/download/v1.10.1/patches-1.10.1.mpp",
   "signature_download_url": "",
-  "version": "1.10.0"
+  "version": "1.10.1"
 }

@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-03T18:45:10",
-  "description": "## [1.12.0](https://github.com/Troupster/HDGenie/compare/v1.11.4...v1.12.0) (2026-12-03)\n\n### ✨ New Features\n\n* collapse wrappers left empty by hidden parts so content moves up under the card ([b631d85](https://github.com/Troupster/HDGenie/commit/b631d8565a55ed65552556e0b789a0df3ba693df))\n\n### 🐛 Bug Fixes\n\n* hide the page the moment another style is chosen, then reload ([7c27d29](https://github.com/Troupster/HDGenie/commit/7c27d29f87d476bed5d19231294a1a0bac6edc9d))",
-  "download_url": "https://github.com/Troupster/HDGenie/releases/download/v1.12.0/patches-1.12.0.mpp",
+  "created_at": "2026-12-03T19:02:03",
+  "description": "## [1.13.0](https://github.com/Troupster/HDGenie/compare/v1.12.0...v1.13.0) (2026-12-03)\n\n### ✨ New Features\n\n* hide returns and Pro Xtra card offers; trim blank space under the card ([cf5e185](https://github.com/Troupster/HDGenie/commit/cf5e1850f989ebd62b55ac91abe477b84314f343))",
+  "download_url": "https://github.com/Troupster/HDGenie/releases/download/v1.13.0/patches-1.13.0.mpp",
   "signature_download_url": "",
-  "version": "1.12.0"
+  "version": "1.13.0"
 }

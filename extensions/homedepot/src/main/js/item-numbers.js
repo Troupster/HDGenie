@@ -222,8 +222,20 @@
         var text = (e.textContent || '').replace(/\s+/g, ' ');
         if (text.length > 160) break;
         var m = text.match(BAY);
-        if (m) return 'Aisle ' + m[1] + ' · Bay ' + m[2];
+        if (m) return { text: 'Aisle ' + m[1] + ' \u00b7 Bay ' + m[2], el: e, short: text.length <= 40 };
       }
+    }
+    return null;
+  }
+
+  // How many are in stock at the store, e.g. "6 in stock".
+  function findStock() {
+    var found = document.evaluate("//body//text()[contains(.,'in stock')]", document, null, 7, null);
+    for (var i = 0; i < found.snapshotLength; i++) {
+      var node = found.snapshotItem(i);
+      if (node.parentElement && node.parentElement.closest('#' + ID + ',script,style,noscript')) continue;
+      var m = (node.textContent || '').match(/(\d[\d,]*)\s+in stock/i);
+      if (m) return m[1] + ' in stock';
     }
     return '';
   }
@@ -290,9 +302,15 @@
   // page to stay in.
   function stickyAnchor(spot) {
     var tall = document.documentElement.scrollHeight * 0.8;
-    while (spot.parentElement && spot.parentElement !== document.body
-      && spot.parentElement.getBoundingClientRect().height < tall) {
-      spot = spot.parentElement;
+    for (var up = 0; up < 12; up++) {
+      var parent = spot.parentElement;
+      if (!parent || parent === document.body) break;
+      var style = getComputedStyle(parent), display = style.display;
+      // Never become one cell of a row or grid, where the card would be squeezed.
+      var row = (display.indexOf('flex') >= 0 && style.flexDirection.indexOf('row') === 0)
+        || display.indexOf('grid') >= 0 || display.indexOf('inline') === 0;
+      if (row || parent.getBoundingClientRect().height < tall) spot = parent;
+      else break;
     }
     return spot;
   }
@@ -348,7 +366,7 @@
     }
 
     var bits = sku ? code128(sku) : null;
-    if (!bits && !numbers.price) return;
+    if (!bits && !numbers.price && !numbers.stock) return;
     // Price above the barcode.
     var right = el('div', 'flex:0 0 auto;margin-left:auto;display:flex;flex-direction:column;align-items:stretch;gap:6px;');
     if (numbers.price) {
@@ -358,6 +376,10 @@
       var panel = el('div', 'background:#fff;border-radius:6px;padding:6px 0;');
       panel.appendChild(barcodeSvg(bits));
       right.appendChild(panel);
+    }
+    // In stock below the barcode.
+    if (numbers.stock) {
+      right.appendChild(el('div', 'font-size:15px;line-height:1.2;font-weight:700;text-align:center;color:#2e7d32;', numbers.stock));
     }
     box.appendChild(right);
   }
@@ -422,7 +444,7 @@
       if (!spot || !spot.parentElement) return;
       spot = stickyAnchor(spot);
       // Sticky: the card stays at the top of the screen while the page scrolls.
-      box = el('div', 'position:sticky;top:0;z-index:2147483000;display:flex;flex-wrap:wrap;align-items:center;gap:10px 12px;'
+      box = el('div', 'position:sticky;top:0;z-index:2147483000;width:100%;flex-shrink:0;min-width:0;display:flex;flex-wrap:wrap;align-items:center;gap:10px 12px;'
         + 'box-sizing:border-box;margin:0 0 8px;padding:10px 12px;background:#f5f5f5;border-bottom:1px solid #ddd;'
         + 'box-shadow:0 2px 6px rgba(0,0,0,.15);color:#222;text-align:left;user-select:text;-webkit-user-select:text;');
       box.id = ID;
@@ -442,6 +464,8 @@
     document.documentElement.classList.toggle('hdgenie-nogallery', !!numbers.img && !galleryOpen);
 
     // The price moves into the card, and the page's own copy is hidden.
+    var stock = findStock();
+    if (stock) numbers.stock = stock;
     var price = findPrice();
     if (price) {
       numbers.price = price.text;
@@ -457,7 +481,11 @@
 
     // The bay, right under the card. It is known once the store's stock has loaded.
     var place = findBay();
-    if (place) bays[key || '_'] = place;
+    if (place) {
+      bays[key || '_'] = place.text;
+      // The page's own copy repeats the card; hidden when it holds nothing else.
+      if (place.short) place.el.style.setProperty('display', 'none', 'important');
+    }
     var where = bays[key || '_'];
     bay = box.querySelector('#' + ID + '-bay');
     if (where) {

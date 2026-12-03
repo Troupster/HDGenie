@@ -234,21 +234,14 @@
     return out;
   }
 
-  // The links to the store map by the bay, and in the fulfillment section.
-  function hideMapLinks(els) {
-    var scopes = Array.prototype.slice.call(
-      document.querySelectorAll('[data-component^="fulfillment"],[data-component^="buybox"]'));
-    for (var i = 0; i < els.length; i++) {
-      if (els[i].parentElement) scopes.push(els[i].parentElement);
-      if (els[i].parentElement && els[i].parentElement.parentElement) scopes.push(els[i].parentElement.parentElement);
-    }
-    for (var s = 0; s < scopes.length; s++) {
-      var links = scopes[s].querySelectorAll('a,button');
-      for (var j = 0; j < links.length; j++) {
-        var link = links[j], text = (link.textContent || '').trim();
-        if (text.length < 40 && /\bmap\b/i.test(text) && !link.closest('#' + ID)) {
-          link.style.setProperty('display', 'none', 'important');
-        }
+  // The "Store Map" links.
+  function hideMapLinks() {
+    var links = document.querySelectorAll('a,button');
+    for (var j = 0; j < links.length; j++) {
+      var link = links[j], text = (link.textContent || '').trim();
+      if (text.length < 40 && /\bstore map\b|^\W*map\W*$/i.test(text)
+        && !link.closest('#' + ID + ',footer,[data-component^="Footer"],[data-component^="Header"]')) {
+        link.style.setProperty('display', 'none', 'important');
       }
     }
   }
@@ -256,6 +249,7 @@
   // How many are in stock at the store, e.g. "6 in stock".
   function findStock() {
     var found = document.evaluate("//body//text()[contains(.,'in stock')]", document, null, 7, null);
+    var result = '';
     for (var i = 0; i < found.snapshotLength; i++) {
       var e = found.snapshotItem(i).parentElement;
       if (!e || e.closest('#' + ID + ',script,style,noscript')) continue;
@@ -263,10 +257,15 @@
         var text = (e.textContent || '').replace(/\s+/g, ' ');
         if (text.length > 80) break;
         var m = text.match(/(\d[\d,]*)\s+in stock/i);
-        if (m) return m[1] + ' in stock';
+        if (m) {
+          // "Costa Mesa Store 49 in stock": the card shows it, so this row goes.
+          if (text.length < 70 && /Store\W*\d[\d,]*\s+in stock\s*$/i.test(text)) e.style.setProperty('display', 'none', 'important');
+          if (!result) result = m[1] + ' in stock';
+          break;
+        }
       }
     }
-    return '';
+    return result;
   }
 
   // The picture that goes with a block of Product Details: the selected one of the pictures
@@ -318,10 +317,17 @@
     if (document.getElementById(ID + '-style') || !document.head) return;
     var style = document.createElement('style');
     style.id = ID + '-style';
+    var F = '[data-component^="fulfillment:FulfillmentTiles"]';
     style.textContent = '[data-component*="ProductDetailsBadge"],[data-component*="ProductDetailsBrandCollection"],'
       + '[data-component*="CountdownTimer"],[data-component^="product-info-bar"]'
       + '{display:none !important}'
-      + 'html.hdgenie-nogallery [data-component*="MediaGallery"]{display:none !important}';
+      + 'html.hdgenie-nogallery [data-component*="MediaGallery"]{display:none !important}'
+      // The Pickup and Delivery tiles, smaller: less type, less padding, the lines of a tile side by side.
+      + F + ',' + F + ' *{font-size:13px !important;line-height:1.25 !important}'
+      + F + ' button{padding:5px 8px !important;min-height:0 !important;height:auto !important;border-radius:8px !important}'
+      + F + ' button *{margin-top:0 !important;margin-bottom:0 !important;padding-top:0 !important;padding-bottom:0 !important}'
+      + F + ' button div{display:flex !important;flex-wrap:wrap !important;gap:0 6px !important}'
+      + F + ' p{margin-top:0 !important;margin-bottom:2px !important}';
     document.head.appendChild(style);
   }
 
@@ -560,6 +566,7 @@
       }
     }
     var stock = findStock();
+    hideMapLinks();
     if (stock) numbers.stock = stock;
     var price = findPrice();
     if (price) {
@@ -580,7 +587,6 @@
       bays[key || '_'] = place.text;
       // The page's own copy repeats the card; hidden when it holds nothing else.
       for (var b = 0; b < place.els.length; b++) place.els[b].style.setProperty('display', 'none', 'important');
-      hideMapLinks(place.els);
     }
     var where = bays[key || '_'];
     bay = box.querySelector('#' + ID + '-bay');

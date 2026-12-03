@@ -29,6 +29,16 @@ public final class WebItemPage {
     /** The page may still be the previous one when a load starts, so the script is retried. */
     private static final long[] RETRY_MS = {400, 1200, 2500};
 
+    /** Run as soon as a load starts: hides an item page until the card is ready, or 4 seconds have passed. */
+    private static final String HIDE = "(function(){try{if(!/\\/p\\//.test(location.pathname)||window.__hdgenieReady)return;"
+            + "var d=document.documentElement;if(!d)return;d.classList.add('hdgenie-hide');"
+            + "if(!document.getElementById('hdgenie-hide-style')){var s=document.createElement('style');"
+            + "s.id='hdgenie-hide-style';s.textContent='html.hdgenie-hide{visibility:hidden !important}';d.appendChild(s);}"
+            + "if(!window.__hdgenieHideT)window.__hdgenieHideT=setTimeout(function(){"
+            + "d.classList.remove('hdgenie-hide');window.__hdgenieReady=1;},4000);}catch(e){}})();";
+
+    private static final long[] HIDE_MS = {0, 60, 200};
+
     private static boolean logged;
 
     private WebItemPage() {
@@ -43,9 +53,20 @@ public final class WebItemPage {
     public static void pageStarted(WebView view) {
         try {
             if (view == null) return;
+            for (long delay : HIDE_MS) {
+                view.postDelayed(() -> hide(view), delay);
+            }
             for (long delay : RETRY_MS) {
                 view.postDelayed(() -> run(view), delay);
             }
+        } catch (Throwable t) {
+            log(t);
+        }
+    }
+
+    private static void hide(WebView view) {
+        try {
+            if (view != null) view.evaluateJavascript(HIDE, null);
         } catch (Throwable t) {
             log(t);
         }

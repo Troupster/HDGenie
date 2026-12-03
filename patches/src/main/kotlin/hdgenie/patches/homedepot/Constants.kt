@@ -8,6 +8,12 @@ internal object Constants {
     const val EXTENSION = "extensions/homedepot.mpe"
     const val ITEM_PAGE = "Lhdgenie/extension/homedepot/ItemPage;"
 
+    const val START_PAGE = "Lhdgenie/extension/homedepot/StartPage;"
+
+    /** Where the startup animation is put in the app, and where the patches keep it. */
+    const val STARTUP_ASSET = "assets/hdgenie/startup.mp4"
+    const val STARTUP_RESOURCE = "/homedepot/startup.mp4"
+
     const val NAV_BAR = "Lhdgenie/extension/homedepot/NavBar;"
 
     const val WEB_ITEM_PAGE = "Lhdgenie/extension/homedepot/WebItemPage;"

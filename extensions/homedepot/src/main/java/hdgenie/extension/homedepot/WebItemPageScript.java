@@ -489,6 +489,7 @@ final class WebItemPageScript {
             + "price.block.style.setProperty('display', 'none', 'important');\n"
             + "}\n"
             + "var stamp = JSON.stringify(numbers);\n"
+            + "if (!window.__hdgenieReady) setTimeout(reveal, 120);\n"
             + "if (box.getAttribute('data-key') !== stamp) {\n"
             + "box.setAttribute('data-key', stamp);\n"
             + "fill(box, numbers);\n"
@@ -513,11 +514,17 @@ final class WebItemPageScript {
             + "bay.remove();\n"
             + "}\n"
             + "}\n"
+            + "function reveal() {\n"
+            + "document.documentElement.classList.remove('hdgenie-hide');\n"
+            + "window.__hdgenieReady = 1;\n"
+            + "clearTimeout(window.__hdgenieHideT);\n"
+            + "}\n"
             + "function later() {\n"
             + "if (!timer) timer = setTimeout(sync, 150);\n"
             + "}\n"
             + "new MutationObserver(later).observe(document.documentElement, { childList: true, subtree: true, characterData: true });\n"
             + "later();\n"
+            + "setTimeout(reveal, 2500);\n"
             + "})();\n";
 
     private WebItemPageScript() {

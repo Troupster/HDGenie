@@ -575,6 +575,8 @@
     }
 
     var stamp = JSON.stringify(numbers);
+    // The card is drawn, so the page can be shown.
+    if (!window.__hdgenieReady) setTimeout(reveal, 120);
     if (box.getAttribute('data-key') !== stamp) {
       box.setAttribute('data-key', stamp);
       fill(box, numbers);
@@ -603,10 +605,19 @@
     }
   }
 
+  // Shows the page again; it was hidden when the load started, so it does not flash while it is changed.
+  function reveal() {
+    document.documentElement.classList.remove('hdgenie-hide');
+    window.__hdgenieReady = 1;
+    clearTimeout(window.__hdgenieHideT);
+  }
+
   function later() {
     if (!timer) timer = setTimeout(sync, 150);
   }
 
   new MutationObserver(later).observe(document.documentElement, { childList: true, subtree: true, characterData: true });
   later();
+  // No card by then: not an item page, or an item without numbers.
+  setTimeout(reveal, 2500);
 })();

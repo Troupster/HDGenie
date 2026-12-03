@@ -1,3 +1,9 @@
+## [1.3.0](https://github.com/Troupster/HDGenie/compare/v1.2.0...v1.3.0) (2026-12-03)
+
+### ✨ New Features
+
+* sticky card with price, bay inside it, hide Cyber Deals promo and duplicates ([908a97f](https://github.com/Troupster/HDGenie/commit/908a97f5c440034fc4cf9bdc07af2166ff0537f7))
+
 ## [1.2.0](https://github.com/Troupster/HDGenie/compare/v1.1.1...v1.2.0) (2026-12-03)
 
 ### ✨ New Features

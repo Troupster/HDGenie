@@ -1,3 +1,9 @@
+## [1.4.1](https://github.com/Troupster/HDGenie/compare/v1.4.0...v1.4.1) (2026-12-03)
+
+### 🐛 Bug Fixes
+
+* card no longer squeezed in a row layout; add qty in stock, hide duplicate bay ([47e23f8](https://github.com/Troupster/HDGenie/commit/47e23f88b0f32d6ebe7da82529b1edfa2108d7cb))
+
 ## [1.4.0](https://github.com/Troupster/HDGenie/compare/v1.3.0...v1.4.0) (2026-12-03)
 
 ### ✨ New Features

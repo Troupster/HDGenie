@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-03T11:54:35",
-  "description": "## [1.2.0](https://github.com/Troupster/HDGenie/compare/v1.1.1...v1.2.0) (2026-12-03)\n\n### ✨ New Features\n\n* slimmer item page, bay under the card, remove Shop/Pro Xtra/Store Mode tabs ([041d001](https://github.com/Troupster/HDGenie/commit/041d001b715e3bbb07bae61eb4e2fe75c6ee41b0))",
-  "download_url": "https://github.com/Troupster/HDGenie/releases/download/v1.2.0/patches-1.2.0.mpp",
+  "created_at": "2026-12-03T12:12:30",
+  "description": "## [1.3.0](https://github.com/Troupster/HDGenie/compare/v1.2.0...v1.3.0) (2026-12-03)\n\n### ✨ New Features\n\n* sticky card with price, bay inside it, hide Cyber Deals promo and duplicates ([908a97f](https://github.com/Troupster/HDGenie/commit/908a97f5c440034fc4cf9bdc07af2166ff0537f7))",
+  "download_url": "https://github.com/Troupster/HDGenie/releases/download/v1.3.0/patches-1.3.0.mpp",
   "signature_download_url": "",
-  "version": "1.2.0"
+  "version": "1.3.0"
 }

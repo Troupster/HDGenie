@@ -1,3 +1,9 @@
+## [1.11.1](https://github.com/Troupster/HDGenie/compare/v1.11.0...v1.11.1) (2026-12-03)
+
+### 🐛 Bug Fixes
+
+* breadcrumbs wrap instead of clipping; card re-anchors so it stays sticky ([f050d5a](https://github.com/Troupster/HDGenie/commit/f050d5a75112036bd29870a5122c16f4374f8282))
+
 ## [1.11.0](https://github.com/Troupster/HDGenie/compare/v1.10.1...v1.11.0) (2026-12-03)
 
 ### ✨ New Features

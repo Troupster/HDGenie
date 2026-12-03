@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-03T12:57:49",
-  "description": "## [1.9.0](https://github.com/Troupster/HDGenie/compare/v1.8.0...v1.9.0) (2026-12-03)\n\n### ✨ New Features\n\n* delivery count and timeframe in the card, hide the Pickup and Delivery tiles ([b1faa58](https://github.com/Troupster/HDGenie/commit/b1faa58e66dcbe39b67159a1aedff965c7a2860b))\n* store and stars at the top of the card, no duplicate stock row, start page without own search box ([cd9b2a9](https://github.com/Troupster/HDGenie/commit/cd9b2a9cad7f743ce3b3edd97c2106845034d1fb))",
-  "download_url": "https://github.com/Troupster/HDGenie/releases/download/v1.9.0/patches-1.9.0.mpp",
+  "created_at": "2026-12-03T13:07:36",
+  "description": "## [1.10.0](https://github.com/Troupster/HDGenie/compare/v1.9.0...v1.10.0) (2026-12-03)\n\n### ✨ New Features\n\n* zip beside the store, Check Nearby in the bay row, card steps aside for the store window ([91a0910](https://github.com/Troupster/HDGenie/commit/91a0910807cacc13cd8bb56c1c529b088ad092b7))",
+  "download_url": "https://github.com/Troupster/HDGenie/releases/download/v1.10.0/patches-1.10.0.mpp",
   "signature_download_url": "",
-  "version": "1.9.0"
+  "version": "1.10.0"
 }

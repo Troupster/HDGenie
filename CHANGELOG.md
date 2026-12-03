@@ -1,3 +1,9 @@
+## [1.11.4](https://github.com/Troupster/HDGenie/compare/v1.11.3...v1.11.4) (2026-12-03)
+
+### 🐛 Bug Fixes
+
+* reload when another style or size is chosen so the card follows ([7d98c72](https://github.com/Troupster/HDGenie/commit/7d98c72ffc74b1b418d729a4c5860218dbf516fe))
+
 ## [1.11.3](https://github.com/Troupster/HDGenie/compare/v1.11.2...v1.11.3) (2026-12-03)
 
 ### 🐛 Bug Fixes

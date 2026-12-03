@@ -1,3 +1,9 @@
+## [1.8.0](https://github.com/Troupster/HDGenie/compare/v1.7.0...v1.8.0) (2026-12-03)
+
+### ✨ New Features
+
+* blank start page with the startup animation; hide item pages until the card is ready ([30f52a5](https://github.com/Troupster/HDGenie/commit/30f52a59cdd249e81aaaca888fc0e28eeb1ded61))
+
 ## [1.7.0](https://github.com/Troupster/HDGenie/compare/v1.6.0...v1.7.0) (2026-12-03)
 
 ### ✨ New Features

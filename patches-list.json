@@ -1,7 +1,41 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.7.0",
+  "version": "1.8.0",
   "patches": [
+    {
+      "name": "Blank start page with animation",
+      "description": "Replaces the home page with a blank page that has a search box and the startup animation.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.thehomedepot",
+          "name": "The Home Depot",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#F96302",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "8.2.8",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
     {
       "name": "Remove Shop, Pro Xtra and Store Mode tabs",
       "description": "Removes the Shop, Pro Xtra (account) and Store Mode buttons from the bottom bar.",

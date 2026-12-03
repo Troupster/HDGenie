@@ -334,6 +334,19 @@
     left.appendChild(text);
     box.appendChild(left);
 
+    // The items of a bundle, once their Product Details have been opened.
+    var ids = numbers.items ? Object.keys(numbers.items) : [];
+    if (ids.length) {
+      var list = el('div', 'flex:1 1 100%;border-top:1px solid #ddd;padding-top:6px;');
+      list.appendChild(el('div', caption, 'In this bundle'));
+      for (var n = 0; n < ids.length; n++) {
+        var item = numbers.items[ids[n]], itemSku = plainSku(item.sku);
+        var row = (itemSku ? 'SKU ' + itemSku : 'Internet # ' + ids[n]) + (item.model ? ' \u00b7 ' + item.model : '');
+        list.appendChild(el('div', 'font-size:15px;line-height:1.5;font-weight:700;overflow-wrap:anywhere;', row));
+      }
+      box.appendChild(list);
+    }
+
     var bits = sku ? code128(sku) : null;
     if (!bits && !numbers.price) return;
     // Price above the barcode.
@@ -373,14 +386,25 @@
     lines.sort(function (a, b) {
       return (/SKU #/.test(b.textContent) ? 1 : 0) - (/SKU #/.test(a.textContent) ? 1 : 0);
     });
-    for (i = 0; i < lines.length; i++) merge(fresh, read(lines[i]));
-    var key = pageId() || fresh.internet || '';
+    // On a bundle, the Product Details of each item print that item's own numbers. Those lines are
+    // kept apart from the bundle's own, by their Internet #.
+    var pid = pageId(), parts = [];
+    for (i = 0; i < lines.length; i++) {
+      var r = read(lines[i]);
+      if (pid && r.internet && r.internet !== pid) parts.push(r);
+      else merge(fresh, r);
+    }
+    var key = pid || fresh.internet || '';
     if (key !== lastKey) {
       lastKey = key;
       galleryOpen = false;
     }
     var numbers = key ? (known[key] || (known[key] = {})) : fresh;
     merge(numbers, fresh);
+    for (i = 0; i < parts.length; i++) {
+      numbers.items = numbers.items || {};
+      merge(numbers.items[parts[i].internet] || (numbers.items[parts[i].internet] = {}), parts[i]);
+    }
     if (!numbers.internet && !numbers.sku && !numbers.soSku) {
       if (box) box.remove();
       document.documentElement.classList.remove('hdgenie-nogallery');

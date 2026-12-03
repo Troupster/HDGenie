@@ -215,27 +215,56 @@
 
   function findBay() {
     var found = document.evaluate("//body//text()[contains(.,'Aisle')]", document, null, 7, null);
+    var out = null;
     for (var i = 0; i < found.snapshotLength; i++) {
       var e = found.snapshotItem(i).parentElement;
-      if (!e || e.closest('#' + ID + ',#' + ID + '-bay,script,style,noscript')) continue;
+      if (!e || e.closest('#' + ID + ',script,style,noscript')) continue;
       for (var up = 0; e && up < 4; up++, e = e.parentElement) {
         var text = (e.textContent || '').replace(/\s+/g, ' ');
         if (text.length > 160) break;
         var m = text.match(BAY);
-        if (m) return { text: 'Aisle ' + m[1] + ' \u00b7 Bay ' + m[2], el: e, short: text.length <= 40 };
+        if (m) {
+          out = out || { text: 'Aisle ' + m[1] + ' \u00b7 Bay ' + m[2], els: [] };
+          // Hidden when it holds nothing but the bay (and a link to the store map).
+          if (text.replace(m[0], '').trim().length <= 25) out.els.push(e);
+          break;
+        }
       }
     }
-    return null;
+    return out;
+  }
+
+  // The links to the store map by the bay, and in the fulfillment section.
+  function hideMapLinks(els) {
+    var scopes = Array.prototype.slice.call(
+      document.querySelectorAll('[data-component^="fulfillment"],[data-component^="buybox"]'));
+    for (var i = 0; i < els.length; i++) {
+      if (els[i].parentElement) scopes.push(els[i].parentElement);
+      if (els[i].parentElement && els[i].parentElement.parentElement) scopes.push(els[i].parentElement.parentElement);
+    }
+    for (var s = 0; s < scopes.length; s++) {
+      var links = scopes[s].querySelectorAll('a,button');
+      for (var j = 0; j < links.length; j++) {
+        var link = links[j], text = (link.textContent || '').trim();
+        if (text.length < 40 && /\bmap\b/i.test(text) && !link.closest('#' + ID)) {
+          link.style.setProperty('display', 'none', 'important');
+        }
+      }
+    }
   }
 
   // How many are in stock at the store, e.g. "6 in stock".
   function findStock() {
     var found = document.evaluate("//body//text()[contains(.,'in stock')]", document, null, 7, null);
     for (var i = 0; i < found.snapshotLength; i++) {
-      var node = found.snapshotItem(i);
-      if (node.parentElement && node.parentElement.closest('#' + ID + ',script,style,noscript')) continue;
-      var m = (node.textContent || '').match(/(\d[\d,]*)\s+in stock/i);
-      if (m) return m[1] + ' in stock';
+      var e = found.snapshotItem(i).parentElement;
+      if (!e || e.closest('#' + ID + ',script,style,noscript')) continue;
+      for (var up = 0; e && up < 3; up++, e = e.parentElement) {
+        var text = (e.textContent || '').replace(/\s+/g, ' ');
+        if (text.length > 80) break;
+        var m = text.match(/(\d[\d,]*)\s+in stock/i);
+        if (m) return m[1] + ' in stock';
+      }
     }
     return '';
   }
@@ -340,8 +369,11 @@
     var large = 'font-size:22px;line-height:1.2;font-weight:700;overflow-wrap:anywhere;';
     var small = 'font-size:12px;line-height:1.4;color:' + GREY + ';overflow-wrap:anywhere;';
     if (sku) {
-      text.appendChild(el('div', caption, label));
-      text.appendChild(el('div', large + 'margin-bottom:4px;', sku));
+      if (numbers.title) {
+        text.appendChild(el('div', 'font-size:13px;line-height:1.25;font-weight:700;margin-bottom:3px;display:-webkit-box;'
+          + '-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;', numbers.title));
+      }
+      text.appendChild(el('div', large + 'margin-bottom:4px;', (label === 'SO SKU' ? 'SO ' : '') + sku));
       if (numbers.internet) text.appendChild(el('div', small, 'Internet # ' + numbers.internet));
     } else if (numbers.internet) {
       text.appendChild(el('div', caption, 'Internet #'));
@@ -464,6 +496,16 @@
     document.documentElement.classList.toggle('hdgenie-nogallery', !!numbers.img && !galleryOpen);
 
     // The price moves into the card, and the page's own copy is hidden.
+    var heading = document.querySelector('h1');
+    if (heading && !heading.closest('#' + ID)) {
+      var name = (heading.textContent || '').replace(/\s+/g, ' ').trim();
+      if (name) {
+        numbers.title = name;
+        // Moved into the card, so the page's own title goes.
+        var own = heading.closest('[data-component*="ProductDetailsTitle"]') || heading;
+        own.style.setProperty('display', 'none', 'important');
+      }
+    }
     var stock = findStock();
     if (stock) numbers.stock = stock;
     var price = findPrice();
@@ -484,7 +526,8 @@
     if (place) {
       bays[key || '_'] = place.text;
       // The page's own copy repeats the card; hidden when it holds nothing else.
-      if (place.short) place.el.style.setProperty('display', 'none', 'important');
+      for (var b = 0; b < place.els.length; b++) place.els[b].style.setProperty('display', 'none', 'important');
+      hideMapLinks(place.els);
     }
     var where = bays[key || '_'];
     bay = box.querySelector('#' + ID + '-bay');

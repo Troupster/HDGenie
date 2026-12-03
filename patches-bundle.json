@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-11-30T23:54:58",
-  "description": "## [1.1.1](https://github.com/Troupster/HDGenie/compare/v1.1.0...v1.1.1) (2026-11-30)\n\n### 🐛 Bug Fixes\n\n* find the store SKU on item pages that do not print it ([e6891f9](https://github.com/Troupster/HDGenie/commit/e6891f90a7902f70d41ad193ca136f3e4ebddbaa))",
-  "download_url": "https://github.com/Troupster/HDGenie/releases/download/v1.1.1/patches-1.1.1.mpp",
+  "created_at": "2026-12-03T11:54:35",
+  "description": "## [1.2.0](https://github.com/Troupster/HDGenie/compare/v1.1.1...v1.2.0) (2026-12-03)\n\n### ✨ New Features\n\n* slimmer item page, bay under the card, remove Shop/Pro Xtra/Store Mode tabs ([041d001](https://github.com/Troupster/HDGenie/commit/041d001b715e3bbb07bae61eb4e2fe75c6ee41b0))",
+  "download_url": "https://github.com/Troupster/HDGenie/releases/download/v1.2.0/patches-1.2.0.mpp",
   "signature_download_url": "",
-  "version": "1.1.1"
+  "version": "1.2.0"
 }

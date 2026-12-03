@@ -246,6 +246,20 @@
     }
   }
 
+  // The Pickup and Delivery tiles. Delivery gives "56 TOMORROW" for the card; both tiles are hidden.
+  function readTiles() {
+    var buttons = document.querySelectorAll('[data-component^="fulfillment:FulfillmentTiles"] button');
+    var delivery = '';
+    for (var i = 0; i < buttons.length; i++) {
+      var tile = buttons[i], text = (tile.textContent || '').replace(/\s+/g, ' ').trim();
+      if (text.length > 120 || !/^(Pickup|Delivery|Ship)/i.test(text) || !/(in stock|available)/i.test(text)) continue;
+      tile.style.setProperty('display', 'none', 'important');
+      var m = text.match(/^Delivery\s*(.*?)\s*(\d[\d,]*)\s+available/i);
+      if (m && !delivery) delivery = m[2] + (m[1] ? ' ' + m[1].toUpperCase() : '');
+    }
+    return delivery;
+  }
+
   // How many are in stock at the store, e.g. "6 in stock".
   function findStock() {
     var found = document.evaluate("//body//text()[contains(.,'in stock')]", document, null, 7, null);
@@ -321,13 +335,7 @@
     style.textContent = '[data-component*="ProductDetailsBadge"],[data-component*="ProductDetailsBrandCollection"],'
       + '[data-component*="CountdownTimer"],[data-component^="product-info-bar"]'
       + '{display:none !important}'
-      + 'html.hdgenie-nogallery [data-component*="MediaGallery"]{display:none !important}'
-      // The Pickup and Delivery tiles, smaller: less type, less padding, the lines of a tile side by side.
-      + F + ',' + F + ' *{font-size:13px !important;line-height:1.25 !important}'
-      + F + ' button{padding:5px 8px !important;min-height:0 !important;height:auto !important;border-radius:8px !important}'
-      + F + ' button *{margin-top:0 !important;margin-bottom:0 !important;padding-top:0 !important;padding-bottom:0 !important}'
-      + F + ' button div{display:flex !important;flex-wrap:wrap !important;gap:0 6px !important}'
-      + F + ' p{margin-top:0 !important;margin-bottom:2px !important}';
+      + 'html.hdgenie-nogallery [data-component*="MediaGallery"]{display:none !important}';
     document.head.appendChild(style);
   }
 
@@ -453,7 +461,7 @@
     }
 
     var bits = sku ? code128(sku) : null;
-    if (!bits && !numbers.price && !numbers.stock) return;
+    if (!bits && !numbers.price && !numbers.stock && !numbers.delivery) return;
     // Price above the barcode.
     var right = el('div', 'flex:0 0 auto;margin-left:auto;display:flex;flex-direction:column;align-items:stretch;gap:6px;');
     if (numbers.price) {
@@ -467,6 +475,10 @@
     // In stock below the barcode.
     if (numbers.stock) {
       right.appendChild(el('div', 'font-size:15px;line-height:1.2;font-weight:700;text-align:center;color:#2e7d32;', numbers.stock));
+    }
+    // Delivery below that, e.g. "56 TOMORROW".
+    if (numbers.delivery) {
+      right.appendChild(el('div', 'font-size:15px;line-height:1.2;font-weight:700;text-align:center;color:#1565c0;', numbers.delivery));
     }
     box.appendChild(right);
   }
@@ -566,6 +578,8 @@
       }
     }
     var stock = findStock();
+    var delivery = readTiles();
+    if (delivery) numbers.delivery = delivery;
     hideMapLinks();
     if (stock) numbers.stock = stock;
     var price = findPrice();

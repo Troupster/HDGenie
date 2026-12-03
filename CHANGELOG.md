@@ -1,3 +1,13 @@
+## [1.12.0](https://github.com/Troupster/HDGenie/compare/v1.11.4...v1.12.0) (2026-12-03)
+
+### ✨ New Features
+
+* collapse wrappers left empty by hidden parts so content moves up under the card ([b631d85](https://github.com/Troupster/HDGenie/commit/b631d8565a55ed65552556e0b789a0df3ba693df))
+
+### 🐛 Bug Fixes
+
+* hide the page the moment another style is chosen, then reload ([7c27d29](https://github.com/Troupster/HDGenie/commit/7c27d29f87d476bed5d19231294a1a0bac6edc9d))
+
 ## [1.11.4](https://github.com/Troupster/HDGenie/compare/v1.11.3...v1.11.4) (2026-12-03)
 
 ### 🐛 Bug Fixes

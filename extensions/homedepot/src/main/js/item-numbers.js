@@ -282,10 +282,11 @@
 
   // "Delivering to 92626": the zip code is a link; the page's line is hidden.
   function zipLink() {
-    var links = document.querySelectorAll('[data-component^="fulfillment:FulfillmentTiles"] a');
-    for (var i = 0; i < links.length; i++) {
-      var line = links[i].closest('p');
-      if (line && /^\s*Delivering to/i.test(line.textContent || '')) return links[i];
+    var lines = document.querySelectorAll('[data-component^="fulfillment:FulfillmentTiles"] p');
+    for (var i = 0; i < lines.length; i++) {
+      if (!/^\s*Delivering to/i.test(lines[i].textContent || '')) continue;
+      var hit = lines[i].querySelector('a,button,[role="button"],span.sui-cursor-pointer') || lines[i].querySelector('span');
+      if (hit) return hit;
     }
     return null;
   }
@@ -293,7 +294,10 @@
   function readZip() {
     var link = zipLink(), zip = link && (link.textContent || '').trim();
     if (!zip) return '';
-    link.closest('p').style.setProperty('display', 'none', 'important');
+    var line = link.closest('p');
+    line.style.setProperty('display', 'none', 'important');
+    var box = line.closest('[data-automation-id="deliveryToLabel"]');
+    if (box) box.style.setProperty('display', 'none', 'important');
     return zip.length < 12 ? zip : '';
   }
 
@@ -405,6 +409,7 @@
     var F = '[data-component^="fulfillment:FulfillmentTiles"]';
     style.textContent = '[data-component*="ProductDetailsBadge"],[data-component*="ProductDetailsBrandCollection"],'
       + '[data-component*="CountdownTimer"],[data-component^="product-info-bar"]'
+      + ',[data-component^="sponsored-content"]'
       + '{display:none !important}'
       + 'html.hdgenie-nogallery [data-component*="MediaGallery"]{display:none !important}';
     document.head.appendChild(style);

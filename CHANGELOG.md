@@ -1,3 +1,9 @@
+## [1.10.1](https://github.com/Troupster/HDGenie/compare/v1.10.0...v1.10.1) (2026-12-03)
+
+### 🐛 Bug Fixes
+
+* zip code lookup (span, not link), hide Delivering-to box; hide sponsored banners ([e86392d](https://github.com/Troupster/HDGenie/commit/e86392dfd0abba45a0853194dbe8d90d87640247))
+
 ## [1.10.0](https://github.com/Troupster/HDGenie/compare/v1.9.0...v1.10.0) (2026-12-03)
 
 ### ✨ New Features

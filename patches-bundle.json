@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-03T12:14:50",
-  "description": "## [1.4.0](https://github.com/Troupster/HDGenie/compare/v1.3.0...v1.4.0) (2026-12-03)\n\n### ✨ New Features\n\n* list each bundle item's SKU in the card once its Product Details are opened ([55cb771](https://github.com/Troupster/HDGenie/commit/55cb771fb8a7e18c789d2d01c7c9b6e17e24a5af))",
-  "download_url": "https://github.com/Troupster/HDGenie/releases/download/v1.4.0/patches-1.4.0.mpp",
+  "created_at": "2026-12-03T12:24:31",
+  "description": "## [1.4.1](https://github.com/Troupster/HDGenie/compare/v1.4.0...v1.4.1) (2026-12-03)\n\n### 🐛 Bug Fixes\n\n* card no longer squeezed in a row layout; add qty in stock, hide duplicate bay ([47e23f8](https://github.com/Troupster/HDGenie/commit/47e23f88b0f32d6ebe7da82529b1edfa2108d7cb))",
+  "download_url": "https://github.com/Troupster/HDGenie/releases/download/v1.4.1/patches-1.4.1.mpp",
   "signature_download_url": "",
-  "version": "1.4.0"
+  "version": "1.4.1"
 }

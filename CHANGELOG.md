@@ -1,3 +1,9 @@
+## [1.7.0](https://github.com/Troupster/HDGenie/compare/v1.6.0...v1.7.0) (2026-12-03)
+
+### ✨ New Features
+
+* condense the Pickup and Delivery tiles, hide store stock row and Store Map link ([45e0728](https://github.com/Troupster/HDGenie/commit/45e0728a7221cdaf36faf9a64a8bcffeb59d09a5))
+
 ## [1.6.0](https://github.com/Troupster/HDGenie/compare/v1.5.0...v1.6.0) (2026-12-03)
 
 ### ✨ New Features

@@ -280,6 +280,39 @@
     return text.length < 80 ? text : '';
   }
 
+  // "Delivering to 92626": the zip code is a link; the page's line is hidden.
+  function zipLink() {
+    var links = document.querySelectorAll('[data-component^="fulfillment:FulfillmentTiles"] a');
+    for (var i = 0; i < links.length; i++) {
+      var line = links[i].closest('p');
+      if (line && /^\s*Delivering to/i.test(line.textContent || '')) return links[i];
+    }
+    return null;
+  }
+
+  function readZip() {
+    var link = zipLink(), zip = link && (link.textContent || '').trim();
+    if (!zip) return '';
+    link.closest('p').style.setProperty('display', 'none', 'important');
+    return zip.length < 12 ? zip : '';
+  }
+
+  // "Check Nearby Stores", moved into the card.
+  function nearbyLink() {
+    var links = document.querySelectorAll('[data-component^="fulfillment:FulfillmentTiles"] a,[data-component^="fulfillment:FulfillmentTiles"] button');
+    for (var i = 0; i < links.length; i++) {
+      if (/^\s*Check Nearby Stores/i.test(links[i].textContent || '') && !links[i].closest('#' + ID)) return links[i];
+    }
+    return null;
+  }
+
+  function readNearby() {
+    var link = nearbyLink();
+    if (!link) return false;
+    link.style.setProperty('display', 'none', 'important');
+    return true;
+  }
+
   // The stars and the number of ratings. The page's own stars are hidden; the card's press them.
   function ratingButton() {
     var stars = document.querySelector('[data-component^="product-details:ProductDetailsRatings"] [role="img"][aria-label*="Star"]');
@@ -437,12 +470,21 @@
     }
 
     // The store at the top left and the stars at the top right.
-    if (numbers.store || numbers.rating) {
+    if (numbers.store || numbers.zip || numbers.rating) {
       var top = el('div', 'flex:1 1 100%;display:flex;align-items:center;justify-content:space-between;gap:8px;');
-      var place = el('div', 'min-width:0;font-size:13px;font-weight:700;color:#f96302;text-decoration:underline;'
-        + 'overflow:hidden;text-overflow:ellipsis;white-space:nowrap;', numbers.store || '');
+      // "Pickup at Costa Mesa | 92626": each part presses the page's own link.
+      var left2 = el('div', 'min-width:0;display:flex;align-items:center;gap:6px;font-size:13px;font-weight:700;'
+        + 'white-space:nowrap;overflow:hidden;');
+      var place = el('div', 'min-width:0;overflow:hidden;text-overflow:ellipsis;color:#f96302;text-decoration:underline;', numbers.store || '');
       place.addEventListener('click', function () { var l = storeLink(); if (l) l.click(); });
-      top.appendChild(place);
+      left2.appendChild(place);
+      if (numbers.zip) {
+        left2.appendChild(el('div', 'flex:0 0 auto;color:' + GREY + ';', '|'));
+        var zip = el('div', 'flex:0 0 auto;color:#f96302;text-decoration:underline;', numbers.zip);
+        zip.addEventListener('click', function () { var l = zipLink(); if (l) l.click(); });
+        left2.appendChild(zip);
+      }
+      top.appendChild(left2);
       if (numbers.rating) {
         var filled = Math.max(0, Math.min(5, Math.round(numbers.rating)));
         var rate = el('div', 'flex:0 0 auto;font-size:15px;line-height:1;color:#f96302;white-space:nowrap;',
@@ -635,6 +677,9 @@
     }
     var store = readStore();
     if (store) numbers.store = store;
+    var zip = readZip();
+    if (zip) numbers.zip = zip;
+    if (readNearby()) numbers.nearby = true;
     var rating = readRating();
     if (rating) { numbers.rating = rating.value; numbers.reviews = rating.count; }
     var stock = findStock();
@@ -666,17 +711,41 @@
     }
     var where = bays[key || '_'];
     bay = box.querySelector('#' + ID + '-bay');
-    if (where) {
-      if (!bay) {
-        bay = el('div', 'flex:1 1 100%;box-sizing:border-box;padding:6px 10px;background:#fff1e6;'
-          + 'border-left:4px solid #f96302;border-radius:6px;font-size:15px;font-weight:700;');
+    var version = (where || '') + '|' + (numbers.nearby ? 1 : 0);
+    if (where || numbers.nearby) {
+      if (!bay || bay.getAttribute('data-v') !== version) {
+        if (bay) bay.remove();
+        // The bay on the left, and "Check Nearby" on the right.
+        bay = el('div', 'flex:1 1 100%;box-sizing:border-box;display:flex;align-items:center;gap:10px;padding:6px 10px;'
+          + 'background:#fff1e6;border-left:4px solid #f96302;border-radius:6px;font-size:15px;font-weight:700;');
         bay.id = ID + '-bay';
+        bay.setAttribute('data-v', version);
+        bay.appendChild(el('div', 'flex:1 1 auto;min-width:0;', where || ''));
+        if (numbers.nearby) {
+          var near = el('div', 'flex:0 0 auto;margin-left:auto;font-size:13px;color:#f96302;text-decoration:underline;', 'Check Nearby');
+          near.addEventListener('click', function () { var l = nearbyLink(); if (l) l.click(); });
+          bay.appendChild(near);
+        }
         box.appendChild(bay);
       }
-      if (bay.textContent !== where) bay.textContent = where;
     } else if (bay) {
       bay.remove();
     }
+
+    // While one of the page's windows (the store choice, say) is open, the card steps aside.
+    box.style.display = modalOpen() ? 'none' : 'flex';
+  }
+
+  // True while a dialog or drawer of the page is open, or the page's scrolling is locked for one.
+  function modalOpen() {
+    var dialogs = document.querySelectorAll('[role="dialog"],[aria-modal="true"]');
+    for (var i = 0; i < dialogs.length; i++) {
+      var d = dialogs[i];
+      if (d.closest('#' + ID)) continue;
+      var rect = d.getBoundingClientRect();
+      if (rect.width > 40 && rect.height > 40 && getComputedStyle(d).visibility !== 'hidden') return true;
+    }
+    return document.body && getComputedStyle(document.body).overflow === 'hidden';
   }
 
   // Shows the page again; it was hidden when the load started, so it does not flash while it is changed.

@@ -461,7 +461,7 @@
     var F = '[data-component^="fulfillment:FulfillmentTiles"]';
     style.textContent = '[data-component*="ProductDetailsBadge"],[data-component*="ProductDetailsBrandCollection"],'
       + '[data-component*="CountdownTimer"],[data-component^="product-info-bar"]'
-      + ',[data-component^="sponsored-content"],[data-component*="ProductDetailsRatings"]'
+      + ',[data-component^="sponsored-content"],[data-component*="ProductDetailsRatings"],[data-component^="returns-messaging"]'
       + '{display:none !important}'
       + 'html.hdgenie-nogallery [data-component*="MediaGallery"]{display:none !important}';
     document.head.appendChild(style);
@@ -469,6 +469,7 @@
 
   // Leftovers the style sheet does not know: a "Best Seller" label or a "Shop ..." link by the title.
   function hideExtras() {
+    hidePromo();
     var title = document.querySelector('h1');
     var area = title && (title.closest('[data-component*="ProductDetails"]') || title.parentElement);
     for (var up = 0; area && up < 3 && area.parentElement && area.parentElement !== document.body; up++) {
@@ -485,6 +486,23 @@
         || /^best seller$/i.test(text)) {
         e.style.setProperty('display', 'none', 'important');
       }
+    }
+  }
+
+  // The Pro Xtra credit card offer ("Pay $44.97 after $25 OFF ... Apply for a Pro Xtra Credit Card"):
+  // the smallest block that holds the whole offer goes.
+  function hidePromo() {
+    var found = document.evaluate("//body//text()[contains(.,'Pro Xtra Credit') or contains(.,'qualifying purchase upon')]", document, null, 7, null);
+    for (var i = 0; i < found.snapshotLength; i++) {
+      var e = found.snapshotItem(i).parentElement;
+      if (!e || e.closest('#' + ID + ',script,style,noscript,[data-component^="header" i]')) continue;
+      var block = e;
+      for (var up = 0; up < 6 && block.parentElement && block.parentElement !== document.body; up++) {
+        var parent = block.parentElement, t = (parent.textContent || '').replace(/\s+/g, ' ').trim();
+        if (t.length > 260 || parent.contains(document.getElementById(ID)) || parent.querySelector('h1,button:not([aria-label*="nfo"])')) break;
+        block = parent;
+      }
+      block.style.setProperty('display', 'none', 'important');
     }
   }
 
@@ -646,6 +664,47 @@
     }
   }
 
+  // Nothing to see in it: no text, no picture or control, no border or background.
+  var blanked = [];
+  function blank(e) {
+    if (!e || e.nodeType !== 1) return false;
+    if ((e.textContent || '').replace(/\s+/g, '') !== '') return false;
+    if (e.querySelector('img,svg,input,button,canvas,video,picture,iframe,select,textarea,hr,[data-component*="MediaGallery"]')) return false;
+    var cs = getComputedStyle(e);
+    if (parseFloat(cs.borderTopWidth) > 0 || parseFloat(cs.borderBottomWidth) > 0) return false;
+    return cs.backgroundColor === 'rgba(0, 0, 0, 0)' || cs.backgroundColor === 'transparent';
+  }
+
+  // Blank space right under the card goes: empty blocks after it, and empty blocks leading the next ones.
+  function trimLeading(node) {
+    var kids = node.children;
+    for (var i = 0; i < kids.length; i++) {
+      var kid = kids[i];
+      if (/^(SCRIPT|STYLE|NOSCRIPT|LINK)$/.test(kid.tagName) || getComputedStyle(kid).display === 'none') continue;
+      if (blank(kid)) { kid.style.setProperty('display', 'none', 'important'); blanked.push(kid); continue; }
+      if (kid.children.length && !kid.querySelector('[data-component*="MediaGallery"]')) trimLeading(kid);
+      return;
+    }
+  }
+
+  function trimGap(box) {
+    // Blocks that were blank but have been filled since come back.
+    for (var b = blanked.length - 1; b >= 0; b--) {
+      if (!blank(blanked[b])) { blanked[b].style.removeProperty('display'); blanked.splice(b, 1); }
+    }
+    var node = box;
+    for (var up = 0; node && up < 6 && node !== document.body; up++, node = node.parentElement) {
+      var next = node.nextElementSibling;
+      while (next) {
+        if (!/^(SCRIPT|STYLE|NOSCRIPT|LINK)$/.test(next.tagName) && getComputedStyle(next).display !== 'none') {
+          if (blank(next)) { next.style.setProperty('display', 'none', 'important'); blanked.push(next); }
+          else { trimLeading(next); return; }
+        }
+        next = next.nextElementSibling;
+      }
+    }
+  }
+
   // A wrapper whose contents were all hidden would still hold its margins and heights: it goes too,
   // so what is left moves up under the card.
   function collapseEmpty(box) {
@@ -666,7 +725,7 @@
           if (child === node) continue;
           if (child.nodeType === 3) { if (/\S/.test(child.nodeValue)) empty = false; }
           else if (child.nodeType === 1 && !/^(SCRIPT|STYLE|NOSCRIPT|LINK)$/.test(child.tagName)
-              && getComputedStyle(child).display !== 'none') empty = false;
+              && getComputedStyle(child).display !== 'none' && !blank(child)) empty = false;
         }
         if (!empty) break;
         parent.style.setProperty('display', 'none', 'important');
@@ -860,6 +919,7 @@
     if (tabs && box.lastChild !== tabs) box.appendChild(tabs);
 
     collapseEmpty(box);
+    trimGap(box);
 
     // While one of the page's windows (the store choice, say) is open, the card steps aside.
     box.style.display = modalOpen() ? 'none' : 'flex';

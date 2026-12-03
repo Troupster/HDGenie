@@ -646,6 +646,35 @@
     }
   }
 
+  // A wrapper whose contents were all hidden would still hold its margins and heights: it goes too,
+  // so what is left moves up under the card.
+  function collapseEmpty(box) {
+    var gone = document.querySelectorAll('[style*="display: none"],[data-component*="ProductDetailsBadge"],[data-component*="ProductDetailsBrandCollection"],'
+      + '[data-component*="CountdownTimer"],[data-component^="product-info-bar"],[data-component^="sponsored-content"],[data-component*="ProductDetailsRatings"],'
+      + '[data-component*="MediaGallery"]');
+    for (var i = 0; i < gone.length; i++) {
+      var node = gone[i];
+      if (node.closest('#' + ID) || getComputedStyle(node).display !== 'none') continue;
+      for (var up = 0; up < 8; up++) {
+        var parent = node.parentElement;
+        if (!parent || parent === document.body || parent === document.documentElement || parent.contains(box)) break;
+        // The picture gallery comes back when the card's picture is tapped, so its wrappers stay.
+        if (parent.querySelector('[data-component*="MediaGallery"]')) break;
+        var empty = true;
+        for (var c = 0; c < parent.childNodes.length && empty; c++) {
+          var child = parent.childNodes[c];
+          if (child === node) continue;
+          if (child.nodeType === 3) { if (/\S/.test(child.nodeValue)) empty = false; }
+          else if (child.nodeType === 1 && !/^(SCRIPT|STYLE|NOSCRIPT|LINK)$/.test(child.tagName)
+              && getComputedStyle(child).display !== 'none') empty = false;
+        }
+        if (!empty) break;
+        parent.style.setProperty('display', 'none', 'important');
+        node = parent;
+      }
+    }
+  }
+
   // What was learned about each item. The page draws its sections lazily and may take the line
   // with the numbers away again, so a number once found is kept and never replaced by less.
   var known = {}, bays = {};
@@ -829,6 +858,8 @@
       });
     }
     if (tabs && box.lastChild !== tabs) box.appendChild(tabs);
+
+    collapseEmpty(box);
 
     // While one of the page's windows (the store choice, say) is open, the card steps aside.
     box.style.display = modalOpen() ? 'none' : 'flex';

@@ -635,7 +635,7 @@
     box.appendChild(right);
   }
 
-  var galleryOpen = false, lastKey = '';
+  var galleryOpen = false, lastKey = '', lastPid = '';
 
   function toggleGallery() {
     galleryOpen = !galleryOpen;
@@ -662,6 +662,14 @@
     // On a bundle, the Product Details of each item print that item's own numbers. Those lines are
     // kept apart from the bundle's own, by their Internet #.
     var pid = pageId(), parts = [];
+    // Another style or size was chosen: the page moved to the other item without a new load, and its
+    // old numbers linger. A fresh load of the new address starts the card clean.
+    if (pid && lastPid && pid !== lastPid) {
+      lastPid = pid;
+      try { location.reload(); } catch (e) { /* ignored */ }
+      return;
+    }
+    if (pid) lastPid = pid;
     for (i = 0; i < lines.length; i++) {
       var r = read(lines[i]);
       if (pid && r.internet && r.internet !== pid) { r.line = lines[i]; parts.push(r); }

@@ -1,3 +1,9 @@
+## [1.10.0](https://github.com/Troupster/HDGenie/compare/v1.9.0...v1.10.0) (2026-12-03)
+
+### ✨ New Features
+
+* zip beside the store, Check Nearby in the bay row, card steps aside for the store window ([91a0910](https://github.com/Troupster/HDGenie/commit/91a0910807cacc13cd8bb56c1c529b088ad092b7))
+
 ## [1.9.0](https://github.com/Troupster/HDGenie/compare/v1.8.0...v1.9.0) (2026-12-03)
 
 ### ✨ New Features

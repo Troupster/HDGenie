@@ -260,6 +260,43 @@
     return delivery;
   }
 
+  // The store the page is for, as "Pickup at Costa Mesa". The page's own line is hidden; the
+  // link in the card presses the page's link, which opens the store choice.
+  function storeLink() {
+    var links = document.querySelectorAll('[data-component^="fulfillment:FulfillmentTiles"] a');
+    for (var i = 0; i < links.length; i++) {
+      var line = links[i].closest('p');
+      if (line && /^\s*Pickup at/i.test(line.textContent || '')) return links[i];
+    }
+    return null;
+  }
+
+  function readStore() {
+    var link = storeLink();
+    var line = link && link.closest('p');
+    if (!line) return '';
+    var text = (line.textContent || '').replace(/\s+/g, ' ').trim();
+    line.style.setProperty('display', 'none', 'important');
+    return text.length < 80 ? text : '';
+  }
+
+  // The stars and the number of ratings. The page's own stars are hidden; the card's press them.
+  function ratingButton() {
+    var stars = document.querySelector('[data-component^="product-details:ProductDetailsRatings"] [role="img"][aria-label*="Star"]');
+    return stars && (stars.closest('button') || stars.closest('a') || stars);
+  }
+
+  function readRating() {
+    var stars = document.querySelector('[data-component^="product-details:ProductDetailsRatings"] [role="img"][aria-label*="Star"]');
+    if (!stars) return null;
+    var value = parseFloat(stars.getAttribute('aria-label'));
+    var scope = stars.closest('button') || stars.parentElement;
+    var count = ((scope && scope.textContent) || '').match(/\((\d[\d,]*)\)/);
+    var link = stars.closest('a');
+    if (link) link.style.setProperty('display', 'none', 'important');
+    return isNaN(value) ? null : { value: value, count: count ? count[1] : '' };
+  }
+
   // How many are in stock at the store, e.g. "6 in stock".
   function findStock() {
     var found = document.evaluate("//body//text()[contains(.,'in stock')]", document, null, 7, null);
@@ -267,14 +304,15 @@
     for (var i = 0; i < found.snapshotLength; i++) {
       var e = found.snapshotItem(i).parentElement;
       if (!e || e.closest('#' + ID + ',script,style,noscript')) continue;
-      for (var up = 0; e && up < 3; up++, e = e.parentElement) {
-        var text = (e.textContent || '').replace(/\s+/g, ' ');
+      for (var up = 0; e && up < 5; up++, e = e.parentElement) {
+        var text = (e.textContent || '').replace(/\s+/g, ' ').trim();
         if (text.length > 80) break;
         var m = text.match(/(\d[\d,]*)\s+in stock/i);
-        if (m) {
-          // "Costa Mesa Store 49 in stock": the card shows it, so this row goes.
-          if (text.length < 70 && /Store\W*\d[\d,]*\s+in stock\s*$/i.test(text)) e.style.setProperty('display', 'none', 'important');
-          if (!result) result = m[1] + ' in stock';
+        if (!m) continue;
+        if (!result) result = m[1] + ' in stock';
+        // "Costa Mesa Store 49 in stock": the card shows it, so this row goes.
+        if (/Store\W*\d[\d,]*\s+in stock$/i.test(text)) {
+          e.style.setProperty('display', 'none', 'important');
           break;
         }
       }
@@ -396,6 +434,24 @@
     if (!sku) {
       sku = plainSku(numbers.soSku);
       label = 'SO SKU';
+    }
+
+    // The store at the top left and the stars at the top right.
+    if (numbers.store || numbers.rating) {
+      var top = el('div', 'flex:1 1 100%;display:flex;align-items:center;justify-content:space-between;gap:8px;');
+      var place = el('div', 'min-width:0;font-size:13px;font-weight:700;color:#f96302;text-decoration:underline;'
+        + 'overflow:hidden;text-overflow:ellipsis;white-space:nowrap;', numbers.store || '');
+      place.addEventListener('click', function () { var l = storeLink(); if (l) l.click(); });
+      top.appendChild(place);
+      if (numbers.rating) {
+        var filled = Math.max(0, Math.min(5, Math.round(numbers.rating)));
+        var rate = el('div', 'flex:0 0 auto;font-size:15px;line-height:1;color:#f96302;white-space:nowrap;',
+          new Array(filled + 1).join('\u2605') + new Array(6 - filled).join('\u2606')
+          + (numbers.reviews ? ' (' + numbers.reviews + ')' : ''));
+        rate.addEventListener('click', function () { var b = ratingButton(); if (b) b.click(); });
+        top.appendChild(rate);
+      }
+      box.appendChild(top);
     }
 
     // Picture and numbers in one block, the barcode beside it or, on a narrow screen, below it.
@@ -577,6 +633,10 @@
         own.style.setProperty('display', 'none', 'important');
       }
     }
+    var store = readStore();
+    if (store) numbers.store = store;
+    var rating = readRating();
+    if (rating) { numbers.rating = rating.value; numbers.reviews = rating.count; }
     var stock = findStock();
     var delivery = readTiles();
     if (delivery) numbers.delivery = delivery;

@@ -25,13 +25,13 @@ private val startupAnimationPatch = rawResourcePatch {
 
 /**
  * The app's home page is a web page (path "/") shown in one of its two web views. When such a load
- * starts, StartPage stops it and shows a blank page with a search box and the startup animation
+ * starts, StartPage stops it and shows a blank page with the startup animation
  * instead, so none of the real home page is fetched. A search goes to the site's search page.
  */
 @Suppress("unused")
 val startPagePatch = bytecodePatch(
     name = "Blank start page with animation",
-    description = "Replaces the home page with a blank page that has a search box and the startup animation.",
+    description = "Replaces the home page with a blank page that has the startup animation.",
 ) {
     compatibleWith(HOME_DEPOT)
 

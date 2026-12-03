@@ -8,7 +8,7 @@ import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 
 /**
- * Replaces the app's home page with a blank page that has a search box and the startup animation.
+ * Replaces the app's home page with a blank page that has the startup animation.
  *
  * The home page is a web page in one of the app's web views. When it starts loading, the load is
  * stopped and a page of our own is shown instead, so nothing of the real home page is fetched.
@@ -27,21 +27,11 @@ public final class StartPage {
             + "<style>"
             + "html,body{margin:0;height:100%;background:#000;overflow:hidden}"
             + "video{position:fixed;left:0;top:0;width:100%;height:100%;object-fit:cover;background:#000}"
-            + "form{position:fixed;left:12px;right:12px;top:12px;display:flex;gap:8px;z-index:2}"
-            + "input{flex:1;min-width:0;box-sizing:border-box;height:46px;padding:0 16px;border:0;border-radius:23px;"
-            + "font:17px sans-serif;background:rgba(255,255,255,.94);color:#222;outline:none}"
-            + "button{flex:0 0 auto;height:46px;padding:0 18px;border:0;border-radius:23px;font:700 16px sans-serif;"
-            + "background:#f96302;color:#fff}"
             + "</style></head><body>"
             + "<video id=\"v\" playsinline preload=\"auto\" src=\"data:video/mp4;base64,@VIDEO@\"></video>"
-            + "<form id=\"f\" action=\"#\"><input id=\"q\" type=\"search\" placeholder=\"Search\" enterkeyhint=\"search\" "
-            + "autocomplete=\"off\" autocapitalize=\"none\"><button type=\"submit\">Search</button></form>"
             + "<script>"
             + "var v=document.getElementById('v');"
             + "v.play().catch(function(){v.muted=true;v.play().catch(function(){});});"
-            + "document.getElementById('f').addEventListener('submit',function(e){e.preventDefault();"
-            + "var q=document.getElementById('q').value.trim();"
-            + "if(q)location.href='https://www.homedepot.com/s/'+encodeURIComponent(q);});"
             + "</script></body></html>";
 
     private static String page;

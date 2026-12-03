@@ -1,3 +1,9 @@
+## [1.11.3](https://github.com/Troupster/HDGenie/compare/v1.11.2...v1.11.3) (2026-12-03)
+
+### 🐛 Bug Fixes
+
+* zip press clicks the innermost zip element ([320ee29](https://github.com/Troupster/HDGenie/commit/320ee2906087c73d9475e232eb25854340dc1050))
+
 ## [1.11.2](https://github.com/Troupster/HDGenie/compare/v1.11.1...v1.11.2) (2026-12-03)
 
 ### 🐛 Bug Fixes

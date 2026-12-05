@@ -233,13 +233,55 @@
       var id = String(components[i].defaultProductId || '');
       if (/^\d{6,12}$/.test(id)) wanted.push({ id: id, count: +components[i].quantity || 1 });
     }
-    if (!wanted.length) return;
+    var holder = itemList('In this set', wanted);
+    if (holder) into.insertBefore(holder, into.firstChild);
+  }
+
+  var DEALS = 'query promotionProducts($itemId:String!){promotionProducts(itemId:$itemId){promotions{promotionId experienceTag '
+    + 'subExperienceTag description{shortDesc longDesc} dates{start end} eligibilityCriteria{itemGroup minPurchaseQuantity itemIds} '
+    + 'reward{tiers{minPurchaseQuantity rewardPercent rewardAmountPerItem rewardFixedPrice}}}}}';
+
+  // The item's deals (buy one get one free and the like): what the deal says, and the items on its
+  // other side, each with SKU, barcode, price, stock and bay.
+  function deals(item, into) {
+    ask('promotionProducts', DEALS, { itemId: String(item) }).then(function (data) {
+      var found = (data.promotionProducts && data.promotionProducts.promotions) || [];
+      for (var p = found.length - 1; p >= 0; p--) {
+        var deal = found[p], text = (deal.description && (deal.description.shortDesc || deal.description.longDesc)) || '';
+        if (!text) continue;
+        var card = el('div', 'margin:0 0 10px;padding:8px 10px;background:#fff8e1;border-left:4px solid #f9a825;border-radius:6px;');
+        card.appendChild(el('div', 'font-size:14px;font-weight:700;line-height:1.3;', text));
+        if (deal.dates && deal.dates.end) card.appendChild(el('div', 'font-size:12px;color:' + GREY + ';', 'Through ' + deal.dates.end));
+        // The side this item is not on: bought items get the free ones listed, and the other way round.
+        var groups = deal.eligibilityCriteria || [], mine = '', other = null;
+        for (var g = 0; g < groups.length; g++) {
+          if ((groups[g].itemIds || []).indexOf(String(item)) >= 0) mine = String(groups[g].itemGroup || '');
+        }
+        for (g = 0; g < groups.length; g++) {
+          if (String(groups[g].itemGroup || '') !== mine && (groups[g].itemIds || []).length) other = groups[g];
+        }
+        if (other) {
+          var wanted = [];
+          for (var i = 0; i < other.itemIds.length && wanted.length < 16; i++) {
+            if (/^\d{6,12}$/.test(String(other.itemIds[i]))) wanted.push({ id: String(other.itemIds[i]), count: 1 });
+          }
+          var free = /^TGT/i.test(String(other.itemGroup || ''));
+          var listed = itemList((free ? 'Choose from' : 'With the purchase of') + (other.itemIds.length > wanted.length ? ' (first ' + wanted.length + ' of ' + other.itemIds.length + ')' : ''), wanted);
+          if (listed) { listed.style.margin = '8px 0 0'; card.appendChild(listed); }
+        }
+        into.insertBefore(card, into.firstChild);
+      }
+    }).catch(function () { /* no deals shown */ });
+  }
+
+  // A titled list of items, fetched in one request: picture, name, SKU, barcode, price, stock and bay.
+  function itemList(title, wanted) {
+    if (!wanted.length) return null;
     var holder = el('div', 'margin:0 0 10px;');
     holder.appendChild(el('div', 'font-size:12px;font-weight:700;color:' + GREY + ';margin:2px 0 4px;text-transform:uppercase;letter-spacing:.04em;',
-      'In this set'));
+      title));
     var wait = el('div', 'font-size:13px;color:' + GREY + ';', 'Loading the items\u2026');
     holder.appendChild(wait);
-    into.insertBefore(holder, into.firstChild);
     // One request for all of them, each under its own name.
     var query = 'query product($storeId:String,$zipCode:String){';
     for (var w = 0; w < wanted.length; w++) query += 'p' + w + ':product(itemId:"' + wanted[w].id + '")' + PART + ' ';
@@ -287,6 +329,7 @@
     }).catch(function () {
       wait.textContent = 'The items could not be loaded.';
     });
+    return holder;
   }
 
   // What drops down under a result when it is pressed: the barcode and numbers at once, then the
@@ -294,6 +337,21 @@
   function panel(product, sku) {
     var ids = product.identifiers || {};
     var wrap = el('div', 'display:none;padding:4px 12px 14px;background:#f5f5f5;border-top:1px solid #e4e4e4;');
+    // The picture, large: it grows out of the small one when the result opens and shrinks back when it closes.
+    var images = (product.media && product.media.images) || [];
+    var big = el('div', 'height:0;overflow:hidden;background:#fff;border-radius:6px;transition:height .25s ease,margin .25s ease;');
+    var photo = el('img', 'display:block;width:100%;height:280px;object-fit:contain;transform:scale(.25);transform-origin:0 0;'
+      + 'transition:transform .25s ease;');
+    photo.alt = '';
+    if (images.length && images[0].url) big.appendChild(photo);
+    wrap.appendChild(big);
+    wrap.__grow = function (open) {
+      if (!photo.parentNode) return;
+      if (open && !photo.getAttribute('src')) photo.src = images[0].url.replace('<SIZE>', '600');
+      big.style.height = open ? '280px' : '0';
+      big.style.marginTop = open ? '8px' : '0';
+      photo.style.transform = open ? 'scale(1)' : 'scale(.25)';
+    };
     var bits = sku ? code128(sku) : null;
     if (bits) {
       var frame = el('div', 'margin:8px auto;padding:8px 0;background:#fff;border-radius:6px;display:flex;justify-content:center;');
@@ -304,6 +362,8 @@
     wrap.appendChild(el('div', line, 'Internet # ' + product.itemId));
     if (ids.modelNumber) wrap.appendChild(el('div', line, 'Model # ' + ids.modelNumber));
     if (ids.upc) wrap.appendChild(el('div', line, 'UPC ' + ids.upc));
+    var dealsBox = el('div', 'margin-top:8px;');
+    wrap.appendChild(dealsBox);
     var more = el('div', 'margin-top:8px;font-size:13px;color:' + GREY + ';', '');
     wrap.appendChild(more);
     var asked = false;
@@ -311,6 +371,7 @@
       if (asked) return;
       asked = true;
       more.textContent = 'Loading details\u2026';
+      deals(product.itemId, dealsBox);
       ask('product', DETAILS, { itemId: String(product.itemId), storeId: where.store }).then(function (data) {
         var found = data.product || {}, info = found.details || {}, points = info.highlights || [];
         more.textContent = '';
@@ -509,9 +570,18 @@
     var node = el('div', 'display:flex;align-items:center;gap:10px;padding:10px 12px;color:#222;');
     var drop = panel(product, sku);
     node.addEventListener('click', function () {
-      var shut = drop.style.display === 'none';
-      drop.style.display = shut ? 'block' : 'none';
-      if (shut) drop.__open();
+      var shut = drop.style.display === 'none' || drop.__closing;
+      clearTimeout(drop.__timer);
+      drop.__closing = !shut;
+      if (shut) {
+        drop.style.display = 'block';
+        drop.__open();
+        // On the next frame, so the picture is seen growing.
+        setTimeout(function () { drop.__grow(true); }, 20);
+      } else {
+        drop.__grow(false);
+        drop.__timer = setTimeout(function () { drop.style.display = 'none'; drop.__closing = false; }, 260);
+      }
     });
     outer.appendChild(node);
     outer.appendChild(drop);

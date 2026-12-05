@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.17.1",
+  "version": "1.18.0",
   "patches": [
     {
       "name": "Blank start page with animation",
@@ -39,6 +39,40 @@
     {
       "name": "Block promo popups",
       "description": "Stops the full-screen promotion popups (Cyber Deals and similar) from appearing.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.thehomedepot",
+          "name": "The Home Depot",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#F96302",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "8.2.8",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Developer mode: live scripts",
+      "description": "Reads the page scripts from the HDGenie repository each time, so script changes are live without re-patching. Leave off for normal use: the repository then controls what runs in the app's pages.",
       "default": true,
       "category": null,
       "compatiblePackages": [

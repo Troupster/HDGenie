@@ -1,3 +1,9 @@
+## [1.18.0](https://github.com/Troupster/HDGenie/compare/v1.17.1...v1.18.0) (2026-12-05)
+
+### ✨ New Features
+
+* developer mode patch reads page scripts live from the repository ([e8dffc9](https://github.com/Troupster/HDGenie/commit/e8dffc93194229b394a487485b871a82f8ce2761))
+
 ## [1.17.1](https://github.com/Troupster/HDGenie/compare/v1.17.0...v1.17.1) (2026-12-05)
 
 ### 🐛 Bug Fixes

@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.17.1** (`main`) · **7 patches** across **1 app** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.18.0** (`main`) · **8 patches** across **1 app** · back to [README](README.md)
 
 ---
 
@@ -12,6 +12,7 @@
 |---|---|
 | **Blank start page with animation** | Replaces the home page with a blank page that has the startup animation. |
 | **Block promo popups** | Stops the full-screen promotion popups (Cyber Deals and similar) from appearing. |
+| **Developer mode: live scripts** | Reads the page scripts from the HDGenie repository each time, so script changes are live without re-patching. Leave off for normal use: the repository then controls what runs in the app's pages. |
 | **Fast item page** | Shows item pages as a light page built from the item's data instead of the full site page. The full page stays one tap away. |
 | **Fast search page** | Shows search results as a light list built from the results' data (SKU, price, stock, bay) instead of the full site page. No ads; the full results stay one tap away. |
 | **Hide bottom bar** | Removes the bottom bar (Home and Cart) completely. The fast item and search pages have a Home button at the top instead. |

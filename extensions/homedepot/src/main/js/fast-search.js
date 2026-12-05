@@ -88,10 +88,16 @@
     } catch (e) { /* the plain way below */ }
     if (replace) location.replace(url); else location.href = url;
   }
-  function giveUp() {
+  // Something failed: the reason is shown for a moment, then the site's own page opens.
+  function giveUp(reason) {
     if (done) return;
     done = true;
-    full(true);
+    try {
+      document.body.textContent = '';
+      document.body.appendChild(el('div', 'padding:24px 14px;font-size:14px;line-height:1.5;color:' + GREY + ';text-align:center;',
+        'HDGenie fast page could not load (' + (reason || 'unknown') + '). Opening the full page\u2026'));
+    } catch (e) { /* ignored */ }
+    setTimeout(function () { full(true); }, 2500);
   }
 
   function ask(name, query, variables) {
@@ -218,13 +224,13 @@
     busy = true;
     more.style.display = 'none';
     note.textContent = 'Loading\u2026';
-    var slow = first ? setTimeout(giveUp, 8000) : 0;
+    var slow = first ? setTimeout(function () { giveUp('no answer in 8 s'); }, 8000) : 0;
     ask('searchModel', SEARCH, { keyword: keyword, storeId: where.store, zipCode: where.zip || null, startIndex: shown, pageSize: PAGE }).then(function (data) {
       clearTimeout(slow);
       busy = false;
       if (first && done) return;
       var model = data.searchModel;
-      if (!model) { if (first) giveUp(); return; }
+      if (!model) { if (first) giveUp('no results in the data'); return; }
       if (first) done = true;
       var report = model.searchReport || {}, products = model.products || [], skus = [], added = 0;
       total = +report.totalProducts || 0;
@@ -241,10 +247,10 @@
       note.textContent = total ? '' : 'Nothing found.';
       if (added && shown < total) more.style.display = 'block';
       fillBays(skus);
-    }).catch(function () {
+    }).catch(function (e) {
       clearTimeout(slow);
       busy = false;
-      if (first) return giveUp();
+      if (first) return giveUp('request failed: ' + (e && e.message));
       note.textContent = 'Could not load more. Tap to try again.';
       note.onclick = function () { note.onclick = null; load(false); };
     });
@@ -253,7 +259,9 @@
   function start() {
     where = place();
     keyword = words();
-    if (!keyword || !where.store || !window.fetch) return giveUp();
+    if (!keyword) return giveUp('no search words');
+    if (!where.store) return giveUp('store not found in cookies');
+    if (!window.fetch) return giveUp('no fetch');
     document.title = keyword;
 
     var bar = el('div', 'position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:8px;padding:8px 12px;'
@@ -279,5 +287,7 @@
     load(true);
   }
 
-  try { start(); } catch (e) { giveUp(); }
+  // The load this page replaced is dropped from the history, so Back leaves the page in one press.
+  try { if (window.HDGenieApp && window.HDGenieApp.ready) window.HDGenieApp.ready(); } catch (e) { /* ignored */ }
+  try { start(); } catch (e) { giveUp('error: ' + (e && e.message)); }
 })();

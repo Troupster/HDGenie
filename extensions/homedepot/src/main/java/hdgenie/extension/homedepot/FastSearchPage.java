@@ -117,6 +117,21 @@ public final class FastSearchPage {
             this.words = words;
         }
 
+        /** Our page has started: the load it replaced is dropped, so Back leaves in one press. */
+        @JavascriptInterface
+        public void ready() {
+            view.post(new Runnable() {
+                @Override
+                public void run() {
+                    try {
+                        view.clearHistory();
+                    } catch (Throwable t) {
+                        Log.w(TAG, "Could not clear the history", t);
+                    }
+                }
+            });
+        }
+
         @JavascriptInterface
         public void full() {
             view.post(new Runnable() {

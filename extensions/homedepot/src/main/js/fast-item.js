@@ -138,10 +138,16 @@
     } catch (e) { /* the plain way below */ }
     if (replace) location.replace(url); else location.href = url;
   }
-  function giveUp() {
+  // Something failed: the reason is shown for a moment, then the site's own page opens.
+  function giveUp(reason) {
     if (done) return;
     done = true;
-    full(true);
+    try {
+      document.body.textContent = '';
+      document.body.appendChild(el('div', 'padding:24px 14px;font-size:14px;line-height:1.5;color:' + GREY + ';text-align:center;',
+        'HDGenie fast page could not load (' + (reason || 'unknown') + '). Opening the full page\u2026'));
+    } catch (e) { /* ignored */ }
+    setTimeout(function () { full(true); }, 2500);
   }
 
   function ask(name, query, variables) {
@@ -507,25 +513,29 @@
 
   function start() {
     var where = place();
-    if (!cfg.item || !where.store || !window.fetch) return giveUp();
+    if (!cfg.item) return giveUp('no item number');
+    if (!where.store) return giveUp('store not found in cookies');
+    if (!window.fetch) return giveUp('no fetch');
     document.body.appendChild(el('div', 'padding:24px 12px;font-size:14px;color:' + GREY + ';text-align:center;', 'Loading item ' + cfg.item + '\u2026'));
-    var slow = setTimeout(giveUp, 7000);
+    var slow = setTimeout(function () { giveUp('no answer in 7 s'); }, 7000);
     var variables = { itemId: String(cfg.item), storeId: where.store, zipCode: where.zip || null };
     ask('product', ITEM, variables).then(function (data) {
       clearTimeout(slow);
       if (done) return;
       var product = data.product;
-      if (!product || !product.identifiers || !product.identifiers.productLabel) return giveUp();
+      if (!product || !product.identifiers || !product.identifiers.productLabel) return giveUp('item not in the data');
       done = true;
       var sku = draw(product, where);
       if (!sku) return;
       ask('AisleBayInformationModel', BAY, { storeSkuIds: [sku], storeId: where.store, isPrimary: 'true' })
         .then(showBay).catch(function () { /* no bay shown */ });
-    }).catch(function () {
+    }).catch(function (e) {
       clearTimeout(slow);
-      giveUp();
+      giveUp('request failed: ' + (e && e.message));
     });
   }
 
-  try { start(); } catch (e) { giveUp(); }
+  // The load this page replaced is dropped from the history, so Back leaves the page in one press.
+  try { if (window.HDGenieApp && window.HDGenieApp.ready) window.HDGenieApp.ready(); } catch (e) { /* ignored */ }
+  try { start(); } catch (e) { giveUp('error: ' + (e && e.message)); }
 })();

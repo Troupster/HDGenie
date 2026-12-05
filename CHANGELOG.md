@@ -1,3 +1,9 @@
+## [1.29.0](https://github.com/Troupster/HDGenie/compare/v1.28.0...v1.29.0) (2026-12-05)
+
+### ✨ New Features
+
+* standalone header stays at the top of the search list ([3753161](https://github.com/Troupster/HDGenie/commit/3753161de0756648f7458b146fa20d315ec7fb0b))
+
 ## [1.28.0](https://github.com/Troupster/HDGenie/compare/v1.27.0...v1.28.0) (2026-12-05)
 
 ### ✨ New Features

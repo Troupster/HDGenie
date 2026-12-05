@@ -166,7 +166,7 @@
     + 'identifiers{storeSkuNumber specialOrderSku modelNumber productLabel brandName upc isSuperSku} '
     + 'pricing(storeId:$storeId){value unitOfMeasure} media{images{url sizes}} '
     + 'reviews{ratingsReviews{averageRating totalReviews}} taxonomy{breadCrumbs{label url}} '
-    + 'fulfillment(storeId:$storeId,zipCode:$zipCode){fulfillmentOptions{type services{type deliveryTimeline '
+    + 'fulfillment(storeId:$storeId,zipCode:$zipCode){fulfillmentOptions{type services{type deliveryTimeline deliveryDates{startDate endDate} '
     + 'locations{locationId isAnchor storeName inventory{quantity isInStock}}}}} '
     + 'details{description highlights} specificationGroup{specTitle specifications{specName specValue}}}}';
   var BAY = 'query AisleBayInformationModel($storeSkuIds:[String!],$storeId:String!,$isPrimary:String!){'
@@ -291,6 +291,7 @@
 
   function stockOf(product) {
     var out = { stock: '', none: false, delivery: '', name: '' };
+    var soon = '', soonWhen = '', later = '';
     var options = (product.fulfillment && product.fulfillment.fulfillmentOptions) || [];
     for (var i = 0; i < options.length; i++) {
       var services = options[i].services || [];
@@ -304,13 +305,21 @@
             if (count > 0) out.stock = count.toLocaleString('en-US') + ' in stock';
             else out.none = true;
           }
-        } else if (options[i].type === 'delivery' && !out.delivery && spots.length) {
+        } else if (options[i].type === 'delivery' && spots.length) {
           var amount = spots[0].inventory ? +spots[0].inventory.quantity || 0 : 0;
           var when = String(services[s].deliveryTimeline || '').toUpperCase();
-          if (amount > 0) out.delivery = amount.toLocaleString('en-US') + ' ' + (when === 'TODAY' || when === 'TOMORROW' ? when : 'SHIPS');
+          if (amount <= 0) continue;
+          // From the store today or tomorrow is what counts in the aisle; shipping later is the fallback.
+          if (when === 'TODAY' || when === 'TOMORROW') {
+            if (!soon || (when === 'TODAY' && soonWhen !== 'TODAY')) { soon = amount.toLocaleString('en-US') + ' ' + when; soonWhen = when; }
+          } else if (!later) {
+            var dates = services[s].deliveryDates, date = dates && String(dates.startDate || '').match(/^\d{4}-(\d\d)-(\d\d)/);
+            later = amount.toLocaleString('en-US') + ' ship' + (date ? ' by ' + (+date[1]) + '/' + (+date[2]) : '');
+          }
         }
       }
     }
+    out.delivery = soon || later;
     if (!out.stock && !options.some(function (o) { return o.type === 'pickup'; })) out.none = true;
     return out;
   }

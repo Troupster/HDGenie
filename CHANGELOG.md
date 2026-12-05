@@ -1,3 +1,9 @@
+## [1.30.0](https://github.com/Troupster/HDGenie/compare/v1.29.0...v1.30.0) (2026-12-05)
+
+### ✨ New Features
+
+* search list follows the standalone header's height ([10982aa](https://github.com/Troupster/HDGenie/commit/10982aa05232dad16afc7b738f43ae96705d6610))
+
 ## [1.29.0](https://github.com/Troupster/HDGenie/compare/v1.28.0...v1.29.0) (2026-12-05)
 
 ### ✨ New Features

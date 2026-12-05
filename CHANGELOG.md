@@ -1,3 +1,9 @@
+## [1.22.0](https://github.com/Troupster/HDGenie/compare/v1.21.0...v1.22.0) (2026-12-05)
+
+### ✨ New Features
+
+* Check Nearby lists nearby stores' stock inside the fast item page; no dead-end links ([2cb4b10](https://github.com/Troupster/HDGenie/commit/2cb4b10f0b8625d2748f917cc9e667011b980765))
+
 ## [1.21.0](https://github.com/Troupster/HDGenie/compare/v1.20.0...v1.21.0) (2026-12-05)
 
 ### ✨ New Features

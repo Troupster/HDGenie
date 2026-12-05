@@ -72,11 +72,31 @@
     return out;
   }
 
-  // The words searched: the part of the address after /s/, which may be encoded twice.
-  function words() {
-    var text = String(cfg.keyword || '');
+  function unpack(text) {
+    text = String(text || '');
     for (var i = 0; i < 2 && /%[0-9a-f]{2}/i.test(text); i++) text = decode(text);
     return text.replace(/\+/g, ' ').replace(/\s+/g, ' ').trim();
+  }
+
+  // What the address asks for: words (/s/words), or a category the site sent a search to
+  // (/b/Name/N-code?searchRedirect=words). The code after "N-" is what the data service takes.
+  function target(address) {
+    var out = { keyword: '', nav: '', title: '' };
+    address = String(address || '');
+    var words = address.match(/^(?:https?:\/\/[^\/]+)?\/s\/([^\/?#]+)/);
+    var category = address.match(/^(?:https?:\/\/[^\/]+)?\/b\/[^?#]*?\/?N-([A-Za-z0-9]+)/);
+    if (words) {
+      out.keyword = unpack(words[1]);
+      out.title = out.keyword;
+    } else if (category) {
+      out.nav = category[1];
+      var from = address.match(/[?&]searchRedirect=([^&#]*)/);
+      out.title = from ? unpack(from[1]) : '';
+    } else if (cfg.keyword) {
+      out.keyword = unpack(cfg.keyword);
+      out.title = out.keyword;
+    }
+    return out;
   }
 
   // The site's own results page, for sorting and filters.
@@ -112,8 +132,9 @@
     });
   }
 
-  var SEARCH = 'query searchModel($keyword:String,$storeId:String,$zipCode:String,$startIndex:Int,$pageSize:Int){'
-    + 'searchModel(keyword:$keyword,storeId:$storeId){searchReport{totalProducts keyword correctedKeyword} '
+  var SEARCH = 'query searchModel($keyword:String,$navParam:String,$storeId:String,$zipCode:String,$startIndex:Int,$pageSize:Int){'
+    + 'searchModel(keyword:$keyword,navParam:$navParam,storeId:$storeId){metadata{searchRedirect} '
+    + 'taxonomy{breadCrumbs{label}} searchReport{totalProducts keyword correctedKeyword} '
     + 'products(startIndex:$startIndex,pageSize:$pageSize){itemId '
     + 'identifiers{storeSkuNumber productLabel brandName modelNumber canonicalUrl} '
     + 'pricing(storeId:$storeId){value unitOfMeasure} media{images{url}} '
@@ -148,7 +169,7 @@
     return out;
   }
 
-  var where, keyword, list, more, note, head, shown = 0, total = 0, busy = false, seen = {}, bays = {};
+  var where, aim, moved = false, list, more, note, head, shown = 0, total = 0, busy = false, seen = {}, bays = {};
 
   function row(product) {
     var ids = product.identifiers || {}, state = stockOf(product);
@@ -225,14 +246,26 @@
     more.style.display = 'none';
     note.textContent = 'Loading\u2026';
     var slow = first ? setTimeout(function () { giveUp('no answer in 8 s'); }, 8000) : 0;
-    ask('searchModel', SEARCH, { keyword: keyword, storeId: where.store, zipCode: where.zip || null, startIndex: shown, pageSize: PAGE }).then(function (data) {
+    ask('searchModel', SEARCH, { keyword: aim.keyword || null, navParam: aim.nav || null, storeId: where.store, zipCode: where.zip || null, startIndex: shown, pageSize: PAGE }).then(function (data) {
       clearTimeout(slow);
       busy = false;
       if (first && done) return;
       var model = data.searchModel;
       if (!model) { if (first) giveUp('no results in the data'); return; }
-      if (first) done = true;
       var report = model.searchReport || {}, products = model.products || [], skus = [], added = 0;
+      // The site sends some words to a category instead of listing results: the category is asked for.
+      var onward = model.metadata && model.metadata.searchRedirect;
+      if (first && !products.length && onward && !moved) {
+        var next = target(onward);
+        if (next.nav) {
+          moved = true;
+          aim = { keyword: '', nav: next.nav, title: aim.title };
+          return load(true);
+        }
+      }
+      if (first) done = true;
+      var crumbs = (model.taxonomy && model.taxonomy.breadCrumbs) || [];
+      if (!aim.title && crumbs.length) aim.title = crumbs[crumbs.length - 1].label || '';
       total = +report.totalProducts || 0;
       for (var i = 0; i < products.length; i++) {
         if (!products[i] || seen[products[i].itemId]) continue;
@@ -243,7 +276,7 @@
         added++;
       }
       shown += products.length;
-      head.textContent = total.toLocaleString('en-US') + (total === 1 ? ' result' : ' results') + ' for \u201c' + (report.correctedKeyword || keyword) + '\u201d';
+      head.textContent = total.toLocaleString('en-US') + (total === 1 ? ' result' : ' results') + (aim.title || report.correctedKeyword ? ' for \u201c' + (aim.title || report.correctedKeyword) + '\u201d' : '');
       note.textContent = total ? '' : 'Nothing found.';
       if (added && shown < total) more.style.display = 'block';
       fillBays(skus);
@@ -258,15 +291,15 @@
 
   function start() {
     where = place();
-    keyword = words();
-    if (!keyword) return giveUp('no search words');
+    aim = target(cfg.url || location.href);
+    if (!aim.keyword && !aim.nav) return giveUp('no search words');
     if (!where.store) return giveUp('store not found in cookies');
     if (!window.fetch) return giveUp('no fetch');
-    document.title = keyword;
+    document.title = aim.title || 'Results';
 
     var bar = el('div', 'position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:8px;padding:8px 12px;'
       + 'background:#f5f5f5;border-bottom:1px solid #ddd;box-shadow:0 2px 6px rgba(0,0,0,.15);');
-    head = el('div', 'flex:1 1 0;min-width:0;font-size:13px;font-weight:700;overflow-wrap:anywhere;', 'Searching \u201c' + keyword + '\u201d\u2026');
+    head = el('div', 'flex:1 1 0;min-width:0;font-size:13px;font-weight:700;overflow-wrap:anywhere;', 'Searching' + (aim.title ? ' \u201c' + aim.title + '\u201d' : '') + '\u2026');
     bar.insertBefore(homeLink(), null);
     bar.appendChild(head);
     if (where.name) bar.appendChild(el('div', 'flex:0 0 auto;font-size:12px;color:' + GREY + ';', where.name));

@@ -19,6 +19,7 @@ import android.webkit.WebView;
 public final class FastSearchPage {
     private static final String TAG = "HDGenie";
     private static final String PREFIX = "https://www.homedepot.com/s/";
+    private static final String CATEGORY = "https://www.homedepot.com/b/";
 
     /** Our own load starts a page too; that one is recognised by its address and time. */
     private static final long OWN_LOAD_MS = 3000;
@@ -111,13 +112,27 @@ public final class FastSearchPage {
         }
     }
 
-    /** The words of a results page of the site, still encoded as in the address, or null for any other address. */
+    /**
+     * What a results page of the site lists, or null for any other address: the words of /s/words,
+     * still encoded, or "N-code" for a category page that a search was sent to
+     * (/b/Name/N-code?...searchRedirect=words). Category pages reached by browsing are left alone.
+     */
     static String wordsOf(String url) {
-        if (!url.startsWith(PREFIX)) return null;
-        int end = PREFIX.length();
-        while (end < url.length() && "/?#".indexOf(url.charAt(end)) < 0) end++;
-        String words = url.substring(PREFIX.length(), end);
-        return words.isEmpty() ? null : words;
+        if (url.startsWith(PREFIX)) {
+            int end = PREFIX.length();
+            while (end < url.length() && "/?#".indexOf(url.charAt(end)) < 0) end++;
+            String words = url.substring(PREFIX.length(), end);
+            return words.isEmpty() ? null : words;
+        }
+        if (url.startsWith(CATEGORY) && url.contains("searchRedirect=")) {
+            int mark = url.indexOf('?');
+            int at = url.indexOf("/N-");
+            if (mark < 0 || at < 0 || at > mark) return null;
+            int end = at + 3;
+            while (end < mark && Character.isLetterOrDigit(url.charAt(end))) end++;
+            return end > at + 3 ? url.substring(at + 1, end) : null;
+        }
+        return null;
     }
 
     /** What our page can ask of the app: the site's own results for the words it was made for. */

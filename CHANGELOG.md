@@ -1,3 +1,9 @@
+## [1.18.1](https://github.com/Troupster/HDGenie/compare/v1.18.0...v1.18.1) (2026-12-05)
+
+### 🐛 Bug Fixes
+
+* fast search follows the site's redirect of a search to a category page ([d74315a](https://github.com/Troupster/HDGenie/commit/d74315ab93a97b7ac3e636c2ddd098fdd894592c))
+
 ## [1.18.0](https://github.com/Troupster/HDGenie/compare/v1.17.1...v1.18.0) (2026-12-05)
 
 ### ✨ New Features

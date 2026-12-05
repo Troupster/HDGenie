@@ -1,3 +1,9 @@
+## [1.17.1](https://github.com/Troupster/HDGenie/compare/v1.17.0...v1.17.1) (2026-12-05)
+
+### 🐛 Bug Fixes
+
+* Back leaves fast pages in one press; fast pages show why they fell back ([6704b6b](https://github.com/Troupster/HDGenie/commit/6704b6b0179442527b5b596b9100f763ec138ae8))
+
 ## [1.17.0](https://github.com/Troupster/HDGenie/compare/v1.16.0...v1.17.0) (2026-12-05)
 
 ### ✨ New Features

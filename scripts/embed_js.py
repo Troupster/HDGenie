@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Writes the *Script.java files from the .js files (item-numbers.js, fast-item.js).
+"""Writes the *Script.java files from the .js files (item-numbers.js, fast-item.js, fast-search.js).
 
 The extension has no assets, so the script that runs in the app's web views is kept as a Java
 string. Edit the .js file, then run this from the repository root:
@@ -12,7 +12,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 JS = ROOT / "extensions/homedepot/src/main/js"
 JAVA = ROOT / "extensions/homedepot/src/main/java/hdgenie/extension/homedepot"
-SCRIPTS = [("item-numbers.js", "WebItemPageScript"), ("fast-item.js", "FastItemPageScript")]
+SCRIPTS = [("item-numbers.js", "WebItemPageScript"), ("fast-item.js", "FastItemPageScript"),
+           ("fast-search.js", "FastSearchPageScript")]
 
 
 def embed(source: Path, name: str) -> None:

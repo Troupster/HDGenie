@@ -16,6 +16,8 @@ internal object Constants {
 
     const val FAST_ITEM_PAGE = "Lhdgenie/extension/homedepot/FastItemPage;"
 
+    const val FAST_SEARCH_PAGE = "Lhdgenie/extension/homedepot/FastSearchPage;"
+
     const val NAV_BAR = "Lhdgenie/extension/homedepot/NavBar;"
 
     const val WEB_ITEM_PAGE = "Lhdgenie/extension/homedepot/WebItemPage;"

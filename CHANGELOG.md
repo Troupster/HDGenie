@@ -1,3 +1,9 @@
+## [1.19.0](https://github.com/Troupster/HDGenie/compare/v1.18.1...v1.19.0) (2026-12-05)
+
+### ✨ New Features
+
+* search results drop down with barcode, numbers and details; clearer delivery wording ([f7321d7](https://github.com/Troupster/HDGenie/commit/f7321d7ede0b19bda0bd331fa07f84e1b26cfcea))
+
 ## [1.18.1](https://github.com/Troupster/HDGenie/compare/v1.18.0...v1.18.1) (2026-12-05)
 
 ### 🐛 Bug Fixes

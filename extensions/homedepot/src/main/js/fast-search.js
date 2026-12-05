@@ -580,7 +580,7 @@
       var under = (shellBox ? shellBox.offsetHeight : 0) + (barBox ? barBox.offsetHeight : 0);
       if (shut) {
         node.style.position = 'sticky';
-        node.style.top = under + 'px';
+        node.style.top = 'calc(var(--hdg-shell,0px) + ' + (barBox ? barBox.offsetHeight : 0) + 'px)';
         node.style.zIndex = '5';
         node.style.background = PAPER;
         node.style.boxShadow = '0 2px 4px rgba(0,0,0,.12)';
@@ -752,8 +752,9 @@
     if (cfg.standalone && window.HDGShell) {
       shellBox = window.HDGShell.header(aim.title || '');
       document.body.insertBefore(shellBox, bar);
-      // The header stays at the top, so the bar stays right under it.
-      bar.style.top = shellBox.offsetHeight + 'px';
+      // The header stays at the top and changes height as the page scrolls; it keeps its height in
+      // --hdg-shell, so the bar stays right under it.
+      bar.style.top = 'var(--hdg-shell,0px)';
     }
     chipsBox = el('div', 'display:none;flex-wrap:wrap;gap:6px;padding:8px 12px;background:#fafafa;border-bottom:1px solid #e4e4e4;');
     document.body.appendChild(chipsBox);

@@ -16,6 +16,26 @@
     return node;
   }
 
+  // A house that leads to the app's home screen; the app routes the home address there itself.
+  function homeLink() {
+    var link = el('a', 'flex:0 0 auto;display:flex;align-items:center;justify-content:center;width:30px;height:30px;'
+      + 'margin:-4px 0;background:#fff;border:1px solid #d9d9d9;border-radius:50%;');
+    link.href = 'https://www.homedepot.com/';
+    link.setAttribute('aria-label', 'Home');
+    var ns = 'http://www.w3.org/2000/svg', svg = document.createElementNS(ns, 'svg'), path = document.createElementNS(ns, 'path');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('width', '18');
+    svg.setAttribute('height', '18');
+    path.setAttribute('d', 'M3 11L12 3l9 8v10h-6v-7h-6v7H3z');
+    path.setAttribute('fill', 'none');
+    path.setAttribute('stroke', ORANGE);
+    path.setAttribute('stroke-width', '2');
+    path.setAttribute('stroke-linejoin', 'round');
+    svg.appendChild(path);
+    link.appendChild(svg);
+    return link;
+  }
+
   // Code 128 symbols 0-105 as bar and space widths, six digits each.
   var C128 = '212222222122222221121223121322131222122213122312132212221213221312231212112232122132122231113222123122123221223211221132221231213212223112312131311222321122321221312212322112322211212123212321232121111323131123131321112313132113132311211313231113231311112133112331132131113123113321133121313121211331231131213113213311213131311123311321331121312113312311332111314111221411431111111224111422121124121421141122141221112214112412122114122411142112142211241211221114413111241112134111111242121142121241114212124112124211411212421112421211212141214121412121111143111341131141114113114311411113411311113141114131311141411131211412211214211232';
   var C128_STOP = '2331112';
@@ -322,6 +342,7 @@
     // The store and zip code on the left, the last two breadcrumbs on the right.
     var top = el('div', 'flex:1 1 100%;min-width:0;display:flex;align-items:center;justify-content:space-between;gap:8px;');
     var left = el('div', 'flex:0 1 auto;min-width:0;display:flex;align-items:center;gap:6px;font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;');
+    left.appendChild(homeLink());
     var storeName = where.name || state.name || ('Store ' + where.store);
     left.appendChild(link('min-width:0;overflow:hidden;text-overflow:ellipsis;', 'Pickup at ' + storeName, function () { full(); }));
     if (where.zip) {

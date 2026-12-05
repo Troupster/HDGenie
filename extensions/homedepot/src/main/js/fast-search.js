@@ -17,6 +17,26 @@
     return node;
   }
 
+  // A house that leads to the app's home screen; the app routes the home address there itself.
+  function homeLink() {
+    var link = el('a', 'flex:0 0 auto;display:flex;align-items:center;justify-content:center;width:30px;height:30px;'
+      + 'margin:-4px 0;background:#fff;border:1px solid #d9d9d9;border-radius:50%;');
+    link.href = 'https://www.homedepot.com/';
+    link.setAttribute('aria-label', 'Home');
+    var ns = 'http://www.w3.org/2000/svg', svg = document.createElementNS(ns, 'svg'), path = document.createElementNS(ns, 'path');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('width', '18');
+    svg.setAttribute('height', '18');
+    path.setAttribute('d', 'M3 11L12 3l9 8v10h-6v-7h-6v7H3z');
+    path.setAttribute('fill', 'none');
+    path.setAttribute('stroke', ORANGE);
+    path.setAttribute('stroke-width', '2');
+    path.setAttribute('stroke-linejoin', 'round');
+    svg.appendChild(path);
+    link.appendChild(svg);
+    return link;
+  }
+
   function cookie(name) {
     var all = String(cfg.cookies || '') + ';' + (document.cookie || ''), parts = all.split(';');
     for (var i = 0; i < parts.length; i++) {
@@ -239,6 +259,7 @@
     var bar = el('div', 'position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:8px;padding:8px 12px;'
       + 'background:#f5f5f5;border-bottom:1px solid #ddd;box-shadow:0 2px 6px rgba(0,0,0,.15);');
     head = el('div', 'flex:1 1 0;min-width:0;font-size:13px;font-weight:700;overflow-wrap:anywhere;', 'Searching \u201c' + keyword + '\u201d\u2026');
+    bar.insertBefore(homeLink(), null);
     bar.appendChild(head);
     if (where.name) bar.appendChild(el('div', 'flex:0 0 auto;font-size:12px;color:' + GREY + ';', where.name));
     var filters = el('div', 'flex:0 0 auto;font-size:13px;font-weight:700;color:' + ORANGE + ';text-decoration:underline;', 'Sort & filter');

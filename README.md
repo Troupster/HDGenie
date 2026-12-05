@@ -20,6 +20,7 @@ Click the button below, or manually add this repo url to Morphe Manager: https:/
 | Block promo popups | Stops the full-screen promotion popups (Cyber Deals and similar) from appearing. |
 | Fast item page | Shows item pages as a light page built from the item's data (numbers, barcode, price, stock, bay, details, specifications) instead of the full site page. The full page stays one tap away. |
 | Fast search page | Shows search results as a light list built from the results' data (picture, SKU, model, price, stock, bay) instead of the full site page. No ads; the full results stay one tap away. |
+| Hide bottom bar | Removes the bottom bar (Home and Cart) completely. The fast item and search pages have a Home button at the top instead. |
 | Remove Shop, Pro Xtra and Store Mode tabs | Removes the Shop, Pro Xtra (account) and Store Mode buttons from the bottom bar. Home and Cart stay. |
 
 The app has two item pages, and The Home Depot decides per account which one is shown. The patch

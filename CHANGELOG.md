@@ -1,3 +1,9 @@
+## [1.24.0](https://github.com/Troupster/HDGenie/compare/v1.23.0...v1.24.0) (2026-12-05)
+
+### ✨ New Features
+
+* own sort and filter on the search list; guide and PDF links in the details ([7f904e0](https://github.com/Troupster/HDGenie/commit/7f904e07a4e744c72fdb70ba1796153f3395e607))
+
 ## [1.23.0](https://github.com/Troupster/HDGenie/compare/v1.22.0...v1.23.0) (2026-12-05)
 
 ### ✨ New Features

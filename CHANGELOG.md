@@ -1,3 +1,9 @@
+## [1.16.0](https://github.com/Troupster/HDGenie/compare/v1.15.1...v1.16.0) (2026-12-05)
+
+### ✨ New Features
+
+* fast search page built from the results' data instead of the site page ([860d3ca](https://github.com/Troupster/HDGenie/commit/860d3cac5484d89b102dc6780f7e683156e63b6a))
+
 ## [1.15.1](https://github.com/Troupster/HDGenie/compare/v1.15.0...v1.15.1) (2026-12-05)
 
 ### 🐛 Bug Fixes

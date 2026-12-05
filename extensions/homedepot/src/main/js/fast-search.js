@@ -470,7 +470,7 @@
   }
 
   var where, aim, moved = false, list, more, note, head, shown = 0, total = 0, busy = false, seen = {}, bays = {};
-  var order = null, dims = [], seq = 0, chipsBox, panelBox, panelOpen = false, openGroup = '';
+  var order = null, dims = [], seq = 0, barBox, chipsBox, panelBox, panelOpen = false, openGroup = '';
   var SORTS = [['Best match', null], ['Price: low to high', { field: 'PRICE', order: 'ASC' }],
     ['Price: high to low', { field: 'PRICE', order: 'DESC' }], ['Top sellers', { field: 'TOP_SELLERS', order: 'DESC' }],
     ['Top rated', { field: 'TOP_RATED', order: 'DESC' }]];
@@ -573,12 +573,27 @@
       var shut = drop.style.display === 'none' || drop.__closing;
       clearTimeout(drop.__timer);
       drop.__closing = !shut;
+      // While open, the result's own line stays under the bar as the page scrolls through its
+      // details, so it can be closed from anywhere in them.
+      var under = barBox ? barBox.offsetHeight : 0;
       if (shut) {
+        node.style.position = 'sticky';
+        node.style.top = under + 'px';
+        node.style.zIndex = '5';
+        node.style.background = '#fff';
+        node.style.boxShadow = '0 2px 4px rgba(0,0,0,.12)';
         drop.style.display = 'block';
         drop.__open();
         // On the next frame, so the picture is seen growing.
         setTimeout(function () { drop.__grow(true); }, 20);
       } else {
+        node.style.position = '';
+        node.style.top = '';
+        node.style.zIndex = '';
+        node.style.boxShadow = '';
+        // Closed from deep inside its details: the page comes back up to the result.
+        var top = outer.getBoundingClientRect().top;
+        if (top < under) window.scrollTo(0, Math.max(0, (window.pageYOffset || 0) + top - under));
         drop.__grow(false);
         drop.__timer = setTimeout(function () { drop.style.display = 'none'; drop.__closing = false; }, 260);
       }
@@ -717,6 +732,7 @@
     var bar = el('div', 'position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:8px;padding:8px 12px;'
       + 'background:#f5f5f5;border-bottom:1px solid #ddd;box-shadow:0 2px 6px rgba(0,0,0,.15);');
     head = el('div', 'flex:1 1 0;min-width:0;font-size:13px;font-weight:700;overflow-wrap:anywhere;', 'Searching' + (aim.title ? ' \u201c' + aim.title + '\u201d' : '') + '\u2026');
+    barBox = bar;
     bar.insertBefore(homeLink(), null);
     bar.appendChild(head);
     if (where.name) bar.appendChild(el('div', 'flex:0 0 auto;font-size:12px;color:' + GREY + ';', where.name));

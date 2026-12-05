@@ -477,6 +477,18 @@
       link.href = url;
       link.target = '_blank';
       link.rel = 'noopener';
+      // The app opens it in the phone's browser or PDF viewer; a plain link would be misrouted by the app.
+      (function (address) {
+        link.addEventListener('click', function (e) {
+          try {
+            if (window.HDGenieApp && window.HDGenieApp.openDocument) {
+              e.preventDefault();
+              e.stopPropagation();
+              window.HDGenieApp.openDocument(address);
+            }
+          } catch (x) { /* the plain link */ }
+        });
+      })(url);
       wrap.appendChild(link);
     }
     return wrap;

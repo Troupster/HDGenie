@@ -1,5 +1,7 @@
 package hdgenie.extension.homedepot;
 
+import android.content.Intent;
+import android.net.Uri;
 import android.os.SystemClock;
 import android.util.Log;
 import android.webkit.CookieManager;
@@ -129,6 +131,12 @@ public final class FastItemPage {
             this.item = item;
         }
 
+        /** A document link was pressed: it opens outside the app, since the app misroutes links. */
+        @JavascriptInterface
+        public void openDocument(String url) {
+            FastItemPage.viewDocument(view, url);
+        }
+
         /** Our page has started: the load it replaced is dropped, so Back leaves in one press. */
         @JavascriptInterface
         public void ready() {
@@ -161,6 +169,26 @@ public final class FastItemPage {
                 }
             });
         }
+    }
+
+    /**
+     * Opens one of the site's documents (an installation guide or data sheet) outside the app, in
+     * the phone's browser or PDF viewer. Only documents on the site's own file host are opened.
+     */
+    static void viewDocument(final WebView view, final String url) {
+        if (view == null || url == null || !url.startsWith("https://images.thdstatic.com/")) return;
+        view.post(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
+                    intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                    view.getContext().startActivity(intent);
+                } catch (Throwable t) {
+                    Log.w(TAG, "Could not open the document", t);
+                }
+            }
+        });
     }
 
     /** The address without its fragment. */

@@ -147,6 +147,12 @@ public final class FastSearchPage {
             this.words = words;
         }
 
+        /** A document link was pressed: it opens outside the app, since the app misroutes links. */
+        @JavascriptInterface
+        public void openDocument(String url) {
+            FastItemPage.viewDocument(view, url);
+        }
+
         /** Our page has started: the load it replaced is dropped, so Back leaves in one press. */
         @JavascriptInterface
         public void ready() {

@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-05T10:15:24",
-  "description": "## [1.15.1](https://github.com/Troupster/HDGenie/compare/v1.15.0...v1.15.1) (2026-12-05)\n\n### 🐛 Bug Fixes\n\n* fast item page loads Q&A and reviews itself; full page opened by the app, not a link ([f77230a](https://github.com/Troupster/HDGenie/commit/f77230ae6ed4369e7f7a417b61fd9d2c5496f8d7))",
-  "download_url": "https://github.com/Troupster/HDGenie/releases/download/v1.15.1/patches-1.15.1.mpp",
+  "created_at": "2026-12-05T10:18:55",
+  "description": "## [1.16.0](https://github.com/Troupster/HDGenie/compare/v1.15.1...v1.16.0) (2026-12-05)\n\n### ✨ New Features\n\n* fast search page built from the results' data instead of the site page ([860d3ca](https://github.com/Troupster/HDGenie/commit/860d3cac5484d89b102dc6780f7e683156e63b6a))",
+  "download_url": "https://github.com/Troupster/HDGenie/releases/download/v1.16.0/patches-1.16.0.mpp",
   "signature_download_url": "",
-  "version": "1.15.1"
+  "version": "1.16.0"
 }

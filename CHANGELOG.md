@@ -1,3 +1,9 @@
+## [1.25.0](https://github.com/Troupster/HDGenie/compare/v1.24.1...v1.25.0) (2026-12-05)
+
+### ✨ New Features
+
+* search script can run in the standalone app (own search box, no site fallback) ([64a0015](https://github.com/Troupster/HDGenie/commit/64a001509405c556f304b3125863290418c6d865))
+
 ## [1.24.1](https://github.com/Troupster/HDGenie/compare/v1.24.0...v1.24.1) (2026-12-05)
 
 ### 🐛 Bug Fixes

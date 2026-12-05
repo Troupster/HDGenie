@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-05T10:24:02",
-  "description": "## [1.17.0](https://github.com/Troupster/HDGenie/compare/v1.16.0...v1.17.0) (2026-12-05)\n\n### ✨ New Features\n\n* hide bottom bar patch; Home button at the top of the fast item and search pages ([1b2f24e](https://github.com/Troupster/HDGenie/commit/1b2f24e6cd6123c241e555e2e08116b285696115))",
-  "download_url": "https://github.com/Troupster/HDGenie/releases/download/v1.17.0/patches-1.17.0.mpp",
+  "created_at": "2026-12-05T10:30:22",
+  "description": "## [1.17.1](https://github.com/Troupster/HDGenie/compare/v1.17.0...v1.17.1) (2026-12-05)\n\n### 🐛 Bug Fixes\n\n* Back leaves fast pages in one press; fast pages show why they fell back ([6704b6b](https://github.com/Troupster/HDGenie/commit/6704b6b0179442527b5b596b9100f763ec138ae8))",
+  "download_url": "https://github.com/Troupster/HDGenie/releases/download/v1.17.1/patches-1.17.1.mpp",
   "signature_download_url": "",
-  "version": "1.17.0"
+  "version": "1.17.1"
 }

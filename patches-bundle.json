@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-05T11:35:46",
-  "description": "## [1.25.0](https://github.com/Troupster/HDGenie/compare/v1.24.1...v1.25.0) (2026-12-05)\n\n### ✨ New Features\n\n* search script can run in the standalone app (own search box, no site fallback) ([64a0015](https://github.com/Troupster/HDGenie/commit/64a001509405c556f304b3125863290418c6d865))",
-  "download_url": "https://github.com/Troupster/HDGenie/releases/download/v1.25.0/patches-1.25.0.mpp",
+  "created_at": "2026-12-05T11:51:15",
+  "description": "## [1.26.0](https://github.com/Troupster/HDGenie/compare/v1.25.0...v1.26.0) (2026-12-05)\n\n### ✨ New Features\n\n* search drop-down shows deals (buy one get one) with their items; the picture grows when a result opens ([06d5ca8](https://github.com/Troupster/HDGenie/commit/06d5ca8fb9bd19ca7022ce9250b38f9772b20df2))",
+  "download_url": "https://github.com/Troupster/HDGenie/releases/download/v1.26.0/patches-1.26.0.mpp",
   "signature_download_url": "",
-  "version": "1.25.0"
+  "version": "1.26.0"
 }

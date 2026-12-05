@@ -23,6 +23,12 @@
       + 'margin:-4px 0;background:#fff;border:1px solid #d9d9d9;border-radius:50%;');
     link.href = 'https://www.homedepot.com/';
     link.setAttribute('aria-label', 'Home');
+    // The standalone app goes to its own start screen.
+    link.addEventListener('click', function (e) {
+      try {
+        if (window.HDGenieApp && window.HDGenieApp.home) { e.preventDefault(); window.HDGenieApp.home(); }
+      } catch (x) { /* the plain link */ }
+    });
     var ns = 'http://www.w3.org/2000/svg', svg = document.createElementNS(ns, 'svg'), path = document.createElementNS(ns, 'path');
     svg.setAttribute('viewBox', '0 0 24 24');
     svg.setAttribute('width', '18');
@@ -171,7 +177,15 @@
     try {
       document.body.textContent = '';
       document.body.appendChild(el('div', 'padding:24px 14px;font-size:14px;line-height:1.5;color:' + GREY + ';text-align:center;',
-        'HDGenie fast page could not load (' + (reason || 'unknown') + '). Opening the full page\u2026'));
+        'HDGenie could not load this (' + (reason || 'unknown') + ').' + (cfg.standalone ? '' : ' Opening the full page\u2026')));
+      // The standalone app has no site page to fall back to: the reason stays, with a way home.
+      if (cfg.standalone) {
+        var again = el('div', 'margin:0 14px;padding:11px;text-align:center;border:2px solid ' + ORANGE + ';border-radius:6px;'
+          + 'font-size:15px;font-weight:700;color:' + ORANGE + ';', 'Back to search');
+        again.addEventListener('click', function () { try { window.HDGenieApp.home(); } catch (x) { /* ignored */ } });
+        document.body.appendChild(again);
+        return;
+      }
     } catch (e) { /* ignored */ }
     setTimeout(function () { full(true); }, 2500);
   }
@@ -182,7 +196,10 @@
       credentials: 'include',
       headers: { 'content-type': 'application/json', 'x-experience-name': 'general-merchandise' },
       body: JSON.stringify({ operationName: name, variables: variables, query: query })
-    }).then(function (reply) { return reply.json(); }).then(function (json) {
+    }).then(function (reply) {
+      if (!reply.ok) throw new Error('HTTP ' + reply.status);
+      return reply.json();
+    }).then(function (json) {
       if (!json || !json.data) throw new Error('no data');
       return json.data;
     });
@@ -641,6 +658,21 @@
     });
     bar.appendChild(filters);
     document.body.appendChild(bar);
+    // The standalone app has no search box of its own above the page, so the page carries one.
+    if (cfg.standalone && window.HDGenieApp && window.HDGenieApp.search) {
+      var form = el('form', 'display:flex;gap:8px;padding:8px 12px;background:#fff;border-bottom:1px solid #e4e4e4;');
+      var field = el('input', 'flex:1 1 0;min-width:0;padding:9px 12px;border:1px solid #bbb;border-radius:20px;font-size:16px;');
+      field.type = 'search';
+      field.placeholder = 'Search or type a SKU';
+      field.value = aim.title || '';
+      form.appendChild(field);
+      form.addEventListener('submit', function (e) {
+        e.preventDefault();
+        var typed = String(field.value || '').trim();
+        if (typed) { field.blur(); window.HDGenieApp.search(typed); }
+      });
+      document.body.insertBefore(form, bar);
+    }
     chipsBox = el('div', 'display:none;flex-wrap:wrap;gap:6px;padding:8px 12px;background:#fafafa;border-bottom:1px solid #e4e4e4;');
     document.body.appendChild(chipsBox);
     panelBox = el('div', 'display:none;padding:12px;background:#f5f5f5;border-bottom:1px solid #ddd;');

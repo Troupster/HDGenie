@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-05T11:01:37",
-  "description": "## [1.20.0](https://github.com/Troupster/HDGenie/compare/v1.19.0...v1.20.0) (2026-12-05)\n\n### ✨ New Features\n\n* sets and combos list their items in the search drop-down ([df88603](https://github.com/Troupster/HDGenie/commit/df88603fb05f89e40b6a3b92ef74a773aca40755))",
-  "download_url": "https://github.com/Troupster/HDGenie/releases/download/v1.20.0/patches-1.20.0.mpp",
+  "created_at": "2026-12-05T11:03:51",
+  "description": "## [1.21.0](https://github.com/Troupster/HDGenie/compare/v1.20.0...v1.21.0) (2026-12-05)\n\n### ✨ New Features\n\n* fast item page lists the items of a set or combo ([4dbf05b](https://github.com/Troupster/HDGenie/commit/4dbf05b3a3fb3007a5bfe8929b24c0a77549f566))",
+  "download_url": "https://github.com/Troupster/HDGenie/releases/download/v1.21.0/patches-1.21.0.mpp",
   "signature_download_url": "",
-  "version": "1.20.0"
+  "version": "1.21.0"
 }

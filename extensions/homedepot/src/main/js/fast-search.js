@@ -472,7 +472,7 @@
   }
 
   var where, aim, moved = false, list, more, note, head, shown = 0, total = 0, busy = false, seen = {}, bays = {};
-  var order = null, dims = [], seq = 0, barBox, chipsBox, panelBox, panelOpen = false, openGroup = '';
+  var order = null, dims = [], seq = 0, barBox, shellBox, chipsBox, panelBox, panelOpen = false, openGroup = '';
   var SORTS = [['Best match', null], ['Price: low to high', { field: 'PRICE', order: 'ASC' }],
     ['Price: high to low', { field: 'PRICE', order: 'DESC' }], ['Top sellers', { field: 'TOP_SELLERS', order: 'DESC' }],
     ['Top rated', { field: 'TOP_RATED', order: 'DESC' }]];
@@ -577,7 +577,7 @@
       drop.__closing = !shut;
       // While open, the result's own line stays under the bar as the page scrolls through its
       // details, so it can be closed from anywhere in them.
-      var under = barBox ? barBox.offsetHeight : 0;
+      var under = (shellBox ? shellBox.offsetHeight : 0) + (barBox ? barBox.offsetHeight : 0);
       if (shut) {
         node.style.position = 'sticky';
         node.style.top = under + 'px';
@@ -749,7 +749,12 @@
     bar.appendChild(filters);
     document.body.appendChild(bar);
     // The standalone app puts its own header (logo, search box, history) above the list.
-    if (cfg.standalone && window.HDGShell) document.body.insertBefore(window.HDGShell.header(aim.title || ''), bar);
+    if (cfg.standalone && window.HDGShell) {
+      shellBox = window.HDGShell.header(aim.title || '');
+      document.body.insertBefore(shellBox, bar);
+      // The header stays at the top, so the bar stays right under it.
+      bar.style.top = shellBox.offsetHeight + 'px';
+    }
     chipsBox = el('div', 'display:none;flex-wrap:wrap;gap:6px;padding:8px 12px;background:#fafafa;border-bottom:1px solid #e4e4e4;');
     document.body.appendChild(chipsBox);
     panelBox = el('div', 'display:none;padding:12px;background:#f5f5f5;border-bottom:1px solid #ddd;');

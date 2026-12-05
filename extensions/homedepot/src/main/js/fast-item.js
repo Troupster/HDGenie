@@ -364,6 +364,71 @@
     return holder;
   }
 
+  // The stock of this item at the stores around the zip code: the site's store finder gives the
+  // stores, then one request asks for the item at each of them.
+  function nearby(item, where) {
+    var wrap = section('Nearby stores');
+    wrap.style.display = 'none';
+    var note = el('div', 'font-size:14px;color:' + GREY + ';', '');
+    wrap.appendChild(note);
+    var asked = false;
+    wrap.__toggle = function () {
+      var shut = wrap.style.display === 'none';
+      wrap.style.display = shut ? 'block' : 'none';
+      if (!shut) return;
+      jump(wrap);
+      if (asked) return;
+      asked = true;
+      if (!where.zip) { note.textContent = 'No zip code is set in the app, so nearby stores cannot be found.'; return; }
+      note.textContent = 'Finding stores near ' + where.zip + '\u2026';
+      fetch('/StoreSearchServices/v2/storesearch?address=' + encodeURIComponent(where.zip) + '&radius=50&pagesize=10', {
+        credentials: 'include', headers: { accept: 'application/json' }
+      }).then(function (reply) { return reply.json(); }).then(function (found) {
+        var stores = [], all = (found && found.stores) || [];
+        for (var i = 0; i < all.length && stores.length < 10; i++) {
+          if (/^\d{3,5}$/.test(String(all[i].storeId || ''))) stores.push(all[i]);
+        }
+        if (!stores.length) throw new Error('no stores');
+        var query = 'query product($itemId:String!){product(itemId:$itemId){itemId ';
+        for (var q = 0; q < stores.length; q++) {
+          query += 's' + q + ':fulfillment(storeId:"' + stores[q].storeId + '"){fulfillmentOptions{type services{type '
+            + 'locations{locationId isAnchor inventory{quantity}}}}} ';
+        }
+        return ask('product', query + '}}', { itemId: String(item) }).then(function (data) {
+          var product = data.product || {};
+          note.textContent = '';
+          for (var n = 0; n < stores.length; n++) {
+            var options = (product['s' + n] && product['s' + n].fulfillmentOptions) || [], count = 0;
+            for (var o = 0; o < options.length; o++) {
+              if (options[o].type !== 'pickup') continue;
+              var services = options[o].services || [];
+              for (var v = 0; v < services.length; v++) {
+                var spots = services[v].locations || [];
+                for (var l = 0; l < spots.length; l++) {
+                  if (spots[l].isAnchor && spots[l].inventory) count = Math.max(count, +spots[l].inventory.quantity || 0);
+                }
+              }
+            }
+            var mine = +stores[n].storeId === +where.store;
+            var row = el('div', 'display:flex;align-items:baseline;gap:8px;padding:7px 0;border-top:1px solid #eee;font-size:14px;line-height:1.3;');
+            var name = el('div', 'flex:1 1 0;min-width:0;font-weight:700;', (stores[n].name || 'Store') + (mine ? ' (this store)' : ''));
+            name.appendChild(el('div', 'font-size:12px;font-weight:400;color:' + GREY + ';',
+              '#' + (+stores[n].storeId) + (stores[n].distance != null ? ' \u00b7 ' + (+stores[n].distance).toFixed(1) + ' mi' : '')
+              + (stores[n].phone ? ' \u00b7 ' + stores[n].phone : '')));
+            row.appendChild(name);
+            row.appendChild(el('div', 'flex:0 0 auto;font-weight:700;color:' + (count ? '#2e7d32' : '#c8102e') + ';',
+              count ? count.toLocaleString('en-US') + ' in stock' : 'Not in stock'));
+            wrap.appendChild(row);
+          }
+        });
+      }).catch(function () {
+        asked = false;
+        note.textContent = 'Nearby stores could not be loaded. Close and open to try again.';
+      });
+    };
+    return wrap;
+  }
+
   function picture(product, size) {
     var images = (product.media && product.media.images) || [];
     if (!images.length || !images[0].url) return '';
@@ -440,10 +505,10 @@
     var left = el('div', 'flex:0 1 auto;min-width:0;display:flex;align-items:center;gap:6px;font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;');
     left.appendChild(homeLink());
     var storeName = where.name || state.name || ('Store ' + where.store);
-    left.appendChild(link('min-width:0;overflow:hidden;text-overflow:ellipsis;', 'Pickup at ' + storeName, function () { full(); }));
+    left.appendChild(el('div', 'min-width:0;overflow:hidden;text-overflow:ellipsis;color:' + ORANGE + ';', 'Pickup at ' + storeName));
     if (where.zip) {
       left.appendChild(el('div', 'flex:0 0 auto;color:' + GREY + ';', '|'));
-      left.appendChild(link('flex:0 0 auto;', where.zip, function () { full(); }));
+      left.appendChild(el('div', 'flex:0 0 auto;color:' + ORANGE + ';', where.zip));
     }
     top.appendChild(left);
     var crumbs = ((product.taxonomy && product.taxonomy.breadCrumbs) || []).slice(-2);
@@ -512,12 +577,14 @@
     bayRow = el('div', 'flex:1 1 100%;box-sizing:border-box;display:flex;align-items:center;gap:10px;padding:6px 10px;'
       + 'background:#fff1e6;border-left:4px solid ' + ORANGE + ';border-radius:6px;font-size:15px;font-weight:700;min-height:32px;');
     bayRow.appendChild(el('div', 'flex:1 1 auto;min-width:0;', ''));
-    bayRow.appendChild(link('flex:0 0 auto;margin-left:auto;font-size:13px;', 'Check Nearby', function () { full(); }));
+    bayRow.appendChild(link('flex:0 0 auto;margin-left:auto;font-size:13px;', 'Check Nearby', function () { around.__toggle(); }));
     box.appendChild(bayRow);
 
     // Below the card: the big picture (shown by a tap on the small one), details and specifications.
     var large = picture(product, '600');
     bigPicture = el('img', 'display:none;width:100%;max-height:420px;object-fit:contain;background:#fff;');
+
+    var around = nearby(String(product.itemId || cfg.item), where);
 
     var details = section('Product Details');
     var info = product.details || {};
@@ -567,9 +634,10 @@
 
     document.body.appendChild(box);
     document.body.appendChild(bigPicture);
+    document.body.appendChild(around);
     if (ids.isSuperSku) {
       var options = el('div', 'margin:10px 12px 0;padding:10px 12px;background:#fff;border:1px solid #d9d9d9;border-radius:6px;font-size:14px;');
-      options.appendChild(link('font-weight:700;', 'Other sizes and colors', function () { full(); }));
+      options.appendChild(link('font-weight:700;', 'Other sizes and colors (opens the Home Depot page)', function () { full(); }));
       document.body.appendChild(options);
     }
     var set = product.bundleSpecificationDetails;

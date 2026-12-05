@@ -75,19 +75,34 @@ public final class FastSearchPage {
             } catch (Throwable t) {
                 Log.w(TAG, "Cookies could not be read", t);
             }
-            final String html = HEAD + "{keyword:" + FastItemPage.quote(words) + ",url:" + FastItemPage.quote(address)
-                    + ",cookies:" + FastItemPage.quote(cookies)
-                    + "};</script></head><body><script>" + FastSearchPageScript.SCRIPT + "</script></body></html>";
-            // Loaded after the current callback, so the app's web view is not changed inside it.
+            final String config = "{keyword:" + FastItemPage.quote(words) + ",url:" + FastItemPage.quote(address)
+                    + ",cookies:" + FastItemPage.quote(cookies);
+            // The site's page stops loading now; ours follows once its script is at hand.
             view.post(new Runnable() {
                 @Override
                 public void run() {
                     try {
                         view.stopLoading();
+                    } catch (Throwable t) {
+                        Log.w(TAG, "Could not stop the page", t);
+                    }
+                }
+            });
+            LiveScripts.load(view, "fast-search.js", FastSearchPageScript.SCRIPT, new LiveScripts.Ready() {
+                @Override
+                public void script(String text, boolean live) {
+                    try {
+                        String html = HEAD + config + ",live:" + live + "};</script></head><body><script>"
+                                + text + "</script></body></html>";
+                        synchronized (FastSearchPage.class) {
+                            lastUrl = address;
+                            lastTime = SystemClock.elapsedRealtime();
+                        }
+                        view.stopLoading();
                         view.addJavascriptInterface(new Bridge(view, address, words), "HDGenieApp");
                         view.loadDataWithBaseURL(address, html, "text/html", "utf-8", address);
                     } catch (Throwable t) {
-                        Log.w(TAG, "Could not show the fast search page", t);
+                        Log.w(TAG, "Could not show the fast page", t);
                     }
                 }
             });

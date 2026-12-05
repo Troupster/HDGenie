@@ -18,6 +18,9 @@ internal object Constants {
 
     const val FAST_SEARCH_PAGE = "Lhdgenie/extension/homedepot/FastSearchPage;"
 
+    /** Marks developer mode for the extension: with it, page scripts are read from the repository. */
+    const val LIVE_ASSET = "assets/hdgenie/live"
+
     const val NAV_BAR = "Lhdgenie/extension/homedepot/NavBar;"
 
     const val WEB_ITEM_PAGE = "Lhdgenie/extension/homedepot/WebItemPage;"

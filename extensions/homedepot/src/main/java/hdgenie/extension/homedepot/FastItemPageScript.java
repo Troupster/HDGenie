@@ -447,7 +447,7 @@ final class FastItemPageScript {
             + "+ 'font-size:15px;font-weight:700;color:' + ORANGE + ';', 'Open the full Home Depot page');\n"
             + "more.addEventListener('click', function () { full(); });\n"
             + "document.body.appendChild(more);\n"
-            + "document.body.appendChild(el('div', 'height:110px;'));\n"
+            + "document.body.appendChild(el('div', 'height:110px;padding:6px 12px;font-size:11px;color:#aaa;text-align:center;', cfg.live ? 'HDGenie \\u00b7 live script' : ''));\n"
             + "return sku;\n"
             + "}\n"
             + "function showBay(data) {\n"

@@ -77,18 +77,34 @@ public final class FastItemPage {
             } catch (Throwable t) {
                 Log.w(TAG, "Cookies could not be read", t);
             }
-            final String html = HEAD + "{item:" + quote(item) + ",url:" + quote(address) + ",cookies:" + quote(cookies)
-                    + "};</script></head><body><script>" + FastItemPageScript.SCRIPT + "</script></body></html>";
-            // Loaded after the current callback, so the app's web view is not changed inside it.
+            final String config = "{item:" + FastItemPage.quote(item) + ",url:" + FastItemPage.quote(address)
+                    + ",cookies:" + FastItemPage.quote(cookies);
+            // The site's page stops loading now; ours follows once its script is at hand.
             view.post(new Runnable() {
                 @Override
                 public void run() {
                     try {
                         view.stopLoading();
+                    } catch (Throwable t) {
+                        Log.w(TAG, "Could not stop the page", t);
+                    }
+                }
+            });
+            LiveScripts.load(view, "fast-item.js", FastItemPageScript.SCRIPT, new LiveScripts.Ready() {
+                @Override
+                public void script(String text, boolean live) {
+                    try {
+                        String html = HEAD + config + ",live:" + live + "};</script></head><body><script>"
+                                + text + "</script></body></html>";
+                        synchronized (FastItemPage.class) {
+                            lastUrl = address;
+                            lastTime = SystemClock.elapsedRealtime();
+                        }
+                        view.stopLoading();
                         view.addJavascriptInterface(new Bridge(view, address, item), "HDGenieApp");
                         view.loadDataWithBaseURL(address, html, "text/html", "utf-8", address);
                     } catch (Throwable t) {
-                        Log.w(TAG, "Could not show the fast item page", t);
+                        Log.w(TAG, "Could not show the fast page", t);
                     }
                 }
             });

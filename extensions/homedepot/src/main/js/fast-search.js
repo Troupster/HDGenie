@@ -283,7 +283,8 @@
       + 'border-radius:6px;font-size:15px;font-weight:700;color:' + ORANGE + ';', 'Show more');
     more.addEventListener('click', function () { load(false); });
     document.body.appendChild(more);
-    document.body.appendChild(el('div', 'height:110px;'));
+    // Developer mode: says that this script came from the repository, not from the patch.
+    document.body.appendChild(el('div', 'height:110px;padding:6px 12px;font-size:11px;color:#aaa;text-align:center;', cfg.live ? 'HDGenie \u00b7 live script' : ''));
     load(true);
   }
 

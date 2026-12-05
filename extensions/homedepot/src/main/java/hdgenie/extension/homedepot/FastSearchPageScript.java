@@ -260,7 +260,7 @@ final class FastSearchPageScript {
             + "+ 'border-radius:6px;font-size:15px;font-weight:700;color:' + ORANGE + ';', 'Show more');\n"
             + "more.addEventListener('click', function () { load(false); });\n"
             + "document.body.appendChild(more);\n"
-            + "document.body.appendChild(el('div', 'height:110px;'));\n"
+            + "document.body.appendChild(el('div', 'height:110px;padding:6px 12px;font-size:11px;color:#aaa;text-align:center;', cfg.live ? 'HDGenie \\u00b7 live script' : ''));\n"
             + "load(true);\n"
             + "}\n"
             + "try { if (window.HDGenieApp && window.HDGenieApp.ready) window.HDGenieApp.ready(); } catch (e) { /* ignored */ }\n"

@@ -77,7 +77,7 @@ public final class WebItemPage {
 
     private static void run(WebView view) {
         try {
-            if (view != null) view.evaluateJavascript(WebItemPageScript.SCRIPT, null);
+            if (view != null) view.evaluateJavascript(LiveScripts.latest(view.getContext(), "item-numbers.js", WebItemPageScript.SCRIPT), null);
         } catch (Throwable t) {
             log(t);
         }

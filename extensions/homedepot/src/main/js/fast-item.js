@@ -168,6 +168,7 @@
     + 'reviews{ratingsReviews{averageRating totalReviews}} taxonomy{breadCrumbs{label url}} '
     + 'fulfillment(storeId:$storeId,zipCode:$zipCode){fulfillmentOptions{type services{type deliveryTimeline deliveryDates{startDate endDate} '
     + 'locations{locationId isAnchor storeName inventory{quantity isInStock}}}}} '
+    + 'bundleSpecificationDetails(storeId:$storeId){type components{id defaultProductId quantity}} '
     + 'details{description highlights} specificationGroup{specTitle specifications{specName specValue}}}}';
   var BAY = 'query AisleBayInformationModel($storeSkuIds:[String!],$storeId:String!,$isPrimary:String!){'
     + 'aislebay(storeSkuIds:$storeSkuIds,storeId:$storeId,isPrimary:$isPrimary){storeSkus{storeSkuId '
@@ -281,6 +282,86 @@
         return { rows: rows, total: +reviews.TotalResults || 0 };
       });
     });
+  }
+
+  var PART = '{itemId identifiers{storeSkuNumber specialOrderSku productLabel brandName modelNumber} '
+    + 'pricing(storeId:$storeId){value unitOfMeasure} media{images{url}} '
+    + 'fulfillment(storeId:$storeId,zipCode:$zipCode){fulfillmentOptions{type services{type deliveryTimeline '
+    + 'deliveryDates{startDate endDate} locations{locationId isAnchor storeName inventory{quantity isInStock}}}}}}';
+
+  function bayText(spots) {
+    if (!spots) return '';
+    if (!Array.isArray(spots)) spots = [spots];
+    for (var s = 0; s < spots.length; s++) {
+      var spot = spots[s] || {};
+      if (spot.aisle && spot.bay) return 'Aisle ' + String(spot.aisle).replace(/^0+(?=.)/, '') + ' \u00b7 Bay ' + spot.bay;
+      if (spot.invLocDescFriendly) return spot.invLocDescFriendly;
+    }
+    return '';
+  }
+
+  // The items of a set or combo, each with its own SKU, barcode, price, stock and bay.
+  function parts(components, where) {
+    var wanted = [];
+    for (var i = 0; i < components.length && wanted.length < 12; i++) {
+      var id = String(components[i].defaultProductId || '');
+      if (/^\d{6,12}$/.test(id)) wanted.push({ id: id, count: +components[i].quantity || 1 });
+    }
+    if (!wanted.length) return null;
+    var holder = section('In this set');
+    var wait = el('div', 'font-size:13px;color:' + GREY + ';', 'Loading the items\u2026');
+    holder.appendChild(wait);
+    // One request for all of them, each under its own name.
+    var query = 'query product($storeId:String,$zipCode:String){';
+    for (var w = 0; w < wanted.length; w++) query += 'p' + w + ':product(itemId:"' + wanted[w].id + '")' + PART + ' ';
+    ask('product', query + '}', { storeId: where.store, zipCode: where.zip || null }).then(function (data) {
+      wait.remove();
+      var skus = [], chips = {};
+      for (var n = 0; n < wanted.length; n++) {
+        var item = data['p' + n];
+        if (!item) continue;
+        var ids = item.identifiers || {}, state = stockOf(item);
+        var sku = String(ids.storeSkuNumber || ids.specialOrderSku || '').replace(/\D/g, '');
+        var row = el('div', 'display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:8px 0;border-top:1px solid #eee;');
+        var small = picture(item, '100');
+        if (small) {
+          var img = el('img', 'flex:0 0 auto;width:48px;height:48px;object-fit:contain;');
+          img.alt = '';
+          img.src = small;
+          row.appendChild(img);
+        }
+        var text = el('div', 'flex:1 1 120px;min-width:0;');
+        text.appendChild(el('div', 'font-size:12px;line-height:1.25;font-weight:700;display:-webkit-box;-webkit-line-clamp:2;'
+          + '-webkit-box-orient:vertical;overflow:hidden;', (wanted[n].count > 1 ? wanted[n].count + ' \u00d7 ' : '') + (ids.productLabel || '')));
+        text.appendChild(el('div', 'font-size:17px;line-height:1.25;font-weight:700;', sku || ('Internet # ' + item.itemId)));
+        if (ids.modelNumber) text.appendChild(el('div', 'font-size:12px;color:' + GREY + ';overflow-wrap:anywhere;', 'Model # ' + ids.modelNumber));
+        var bay = el('div', 'display:none;margin-top:3px;padding:2px 6px;background:#fff1e6;border-left:3px solid ' + ORANGE + ';'
+          + 'border-radius:4px;font-size:13px;font-weight:700;width:fit-content;');
+        text.appendChild(bay);
+        row.appendChild(text);
+        var side = el('div', 'flex:0 0 auto;margin-left:auto;text-align:center;');
+        var bits = sku ? code128(sku) : null;
+        if (bits) side.appendChild(barcodeSvg(bits, 150));
+        var price = item.pricing && item.pricing.value;
+        var status = 'font-size:13px;line-height:1.3;font-weight:700;';
+        if (price != null) side.appendChild(el('div', status + 'color:#c8102e;', '$' + (+price).toFixed(2)));
+        side.appendChild(el('div', status + 'color:' + (state.stock ? '#2e7d32' : '#c8102e') + ';', state.stock || 'Not in stock'));
+        row.appendChild(side);
+        holder.appendChild(row);
+        if (sku && state.stock && ids.storeSkuNumber) { skus.push(sku); chips[sku] = bay; }
+      }
+      if (!skus.length) return;
+      ask('AisleBayInformationModel', BAY, { storeSkuIds: skus, storeId: where.store, isPrimary: 'true' }).then(function (found) {
+        var list = (found.aislebay && found.aislebay.storeSkus) || [];
+        for (var b = 0; b < list.length; b++) {
+          var chip = chips[String(list[b].storeSkuId || '').replace(/\D/g, '')], place = bayText(list[b].aisleBayInfo);
+          if (chip && place) { chip.textContent = place; chip.style.display = 'block'; }
+        }
+      }).catch(function () { /* no bays shown */ });
+    }).catch(function () {
+      wait.textContent = 'The items could not be loaded.';
+    });
+    return holder;
   }
 
   function picture(product, size) {
@@ -491,6 +572,9 @@
       options.appendChild(link('font-weight:700;', 'Other sizes and colors', function () { full(); }));
       document.body.appendChild(options);
     }
+    var set = product.bundleSpecificationDetails;
+    var inside = set && set.components && set.components.length ? parts(set.components, where) : null;
+    if (inside) document.body.appendChild(inside);
     document.body.appendChild(details);
     document.body.appendChild(specs);
     document.body.appendChild(asked);

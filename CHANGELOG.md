@@ -1,3 +1,9 @@
+## [1.23.0](https://github.com/Troupster/HDGenie/compare/v1.22.0...v1.23.0) (2026-12-05)
+
+### ✨ New Features
+
+* store and zip on the fast item page open the nearby stores; pick a store to view the item there ([dec717a](https://github.com/Troupster/HDGenie/commit/dec717ac9293866347c98bc486b0436ff0812516))
+
 ## [1.22.0](https://github.com/Troupster/HDGenie/compare/v1.21.0...v1.22.0) (2026-12-05)
 
 ### ✨ New Features

@@ -17,6 +17,7 @@ Click the button below, or manually add this repo url to Morphe Manager: https:/
 |---|---|
 | SKU at top of item page | Shows the Store SKU #, Internet # and Model # at the top of each item page, instead of far down it, with a barcode of the SKU. On the web item page it also shows the item's picture inside that card, puts the bay location under it and removes the Best Seller badge and the "Shop <brand>" link. |
 | Blank start page with animation | Replaces the home page with a blank page that has the HD Geni.us startup animation; the real home page is never loaded, and the app's own search bar is used. |
+| Block promo popups | Stops the full-screen promotion popups (Cyber Deals and similar) from appearing. |
 | Remove Shop, Pro Xtra and Store Mode tabs | Removes the Shop, Pro Xtra (account) and Store Mode buttons from the bottom bar. Home and Cart stay. |
 
 The app has two item pages, and The Home Depot decides per account which one is shown. The patch

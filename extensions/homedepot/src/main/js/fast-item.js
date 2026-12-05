@@ -1,0 +1,392 @@
+// Source of the script in FastItemPageScript.java. After changing it, run:
+//   python3 scripts/embed_js.py
+//
+// The whole item page, drawn from the site's data service instead of the site's own page.
+// window.HDG = { item: Internet #, url: the item's address, cookies: the site's cookies }.
+(function () {
+  var cfg = window.HDG || {};
+  var GREY = '#666', ORANGE = '#f96302';
+  var API = '/federation-gateway/graphql';
+  var done = false;
+
+  function el(tag, css, text) {
+    var node = document.createElement(tag);
+    if (css) node.style.cssText = css;
+    if (text != null) node.textContent = text;
+    return node;
+  }
+
+  // Code 128 symbols 0-105 as bar and space widths, six digits each.
+  var C128 = '212222222122222221121223121322131222122213122312132212221213221312231212112232122132122231113222123122123221223211221132221231213212223112312131311222321122321221312212322112322211212123212321232121111323131123131321112313132113132311211313231113231311112133112331132131113123113321133121313121211331231131213113213311213131311123311321331121312113312311332111314111221411431111111224111422121124121421141122141221112214112412122114122411142112142211241211221114413111241112134111111242121142121241114212124112124211411212421112421211212141214121412121111143111341131141114113114311411113411311113141114131311141411131211412211214211232';
+  var C128_STOP = '2331112';
+  function widthsToBits(widths) {
+    var bits = '';
+    for (var i = 0; i < widths.length; i++) bits += new Array(+widths[i] + 1).join(i % 2 ? '0' : '1');
+    return bits;
+  }
+  function code128(text) {
+    var values = [], i;
+    if (/^(\d\d)+$/.test(text)) {
+      values.push(105);
+      for (i = 0; i < text.length; i += 2) values.push(+text.substr(i, 2));
+    } else {
+      values.push(104);
+      for (i = 0; i < text.length; i++) {
+        var v = text.charCodeAt(i) - 32;
+        if (v < 0 || v > 94) return null;
+        values.push(v);
+      }
+    }
+    var sum = values[0];
+    for (i = 1; i < values.length; i++) sum += values[i] * i;
+    values.push(sum % 103);
+    var widths = '';
+    for (i = 0; i < values.length; i++) widths += C128.substr(values[i] * 6, 6);
+    return widthsToBits(widths + C128_STOP);
+  }
+  function barcodeSvg(bits, cap) {
+    var quiet = 10, modules = bits.length + quiet * 2, height = 44;
+    var ratio = window.devicePixelRatio || 1;
+    var unit = Math.max(1, Math.round(1.6 * ratio)) / ratio;
+    while (modules * unit > (cap || 200) && unit * ratio > 1) unit = (unit * ratio - 1) / ratio;
+    var ns = 'http://www.w3.org/2000/svg';
+    var svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('viewBox', '0 0 ' + modules + ' ' + height);
+    svg.setAttribute('width', modules * unit);
+    svg.setAttribute('height', height);
+    svg.setAttribute('preserveAspectRatio', 'none');
+    svg.setAttribute('shape-rendering', 'crispEdges');
+    svg.style.display = 'block';
+    for (var i = 0; i < bits.length; i++) {
+      if (bits[i] !== '1') continue;
+      var start = i;
+      while (bits[i + 1] === '1') i++;
+      var bar = document.createElementNS(ns, 'rect');
+      bar.setAttribute('x', quiet + start);
+      bar.setAttribute('y', 0);
+      bar.setAttribute('width', i - start + 1);
+      bar.setAttribute('height', height);
+      bar.setAttribute('fill', '#000');
+      svg.appendChild(bar);
+    }
+    return svg;
+  }
+
+  // The store and zip code the app is set to, from the site's cookies.
+  function cookie(name) {
+    var all = String(cfg.cookies || '') + ';' + (document.cookie || ''), parts = all.split(';');
+    for (var i = 0; i < parts.length; i++) {
+      var at = parts[i].indexOf('=');
+      if (at > 0 && parts[i].slice(0, at).trim() === name) return parts[i].slice(at + 1).trim();
+    }
+    return '';
+  }
+  function decode(text) {
+    try { return decodeURIComponent(text); } catch (e) { return text; }
+  }
+  function place() {
+    var out = { store: '', name: '', zip: '' };
+    try {
+      var raw = cookie('THD_LOCALIZER');
+      if (raw) {
+        var data = JSON.parse(decode(raw));
+        // "6628+Laguna Hills - Laguna Hills, CA+"
+        var parts = String(data.THD_LOCSTORE || '').split('+');
+        if (/^\d{3,5}$/.test(parts[0])) {
+          out.store = parts[0];
+          out.name = (parts[1] || '').split(' - ')[0].trim();
+        }
+        if (/^\d{5}$/.test(String(data.THD_STRFINDERZIP || ''))) out.zip = String(data.THD_STRFINDERZIP);
+      }
+    } catch (e) { /* the plain cookies below are tried */ }
+    if (!out.store) {
+      var plain = decode(cookie('THD_LOCSTORE') || cookie('THD-LOC-STORE')).split('+')[0];
+      if (/^\d{3,5}$/.test(plain)) out.store = plain;
+    }
+    var zip = decode(cookie('DELIVERY_ZIP'));
+    if (/^\d{5}$/.test(zip)) out.zip = zip;
+    return out;
+  }
+
+  // The site's own page of this item, for what this page does not have.
+  function full(replace) {
+    var url = String(cfg.url || location.href).split('#')[0];
+    url += (url.indexOf('?') < 0 ? '?' : '&') + 'hdgfull=1';
+    if (replace) location.replace(url); else location.href = url;
+  }
+  function giveUp() {
+    if (done) return;
+    done = true;
+    full(true);
+  }
+
+  function ask(name, query, variables) {
+    return fetch(API + '?opname=' + name, {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'content-type': 'application/json', 'x-experience-name': 'general-merchandise' },
+      body: JSON.stringify({ operationName: name, variables: variables, query: query })
+    }).then(function (reply) { return reply.json(); }).then(function (json) {
+      if (!json || !json.data) throw new Error('no data');
+      return json.data;
+    });
+  }
+
+  var ITEM = 'query product($itemId:String!,$storeId:String,$zipCode:String){product(itemId:$itemId){itemId '
+    + 'identifiers{storeSkuNumber specialOrderSku modelNumber productLabel brandName upc isSuperSku} '
+    + 'pricing(storeId:$storeId){value unitOfMeasure} media{images{url sizes}} '
+    + 'reviews{ratingsReviews{averageRating totalReviews}} taxonomy{breadCrumbs{label url}} '
+    + 'fulfillment(storeId:$storeId,zipCode:$zipCode){fulfillmentOptions{type services{type deliveryTimeline '
+    + 'locations{locationId isAnchor storeName inventory{quantity isInStock}}}}} '
+    + 'details{description highlights} specificationGroup{specTitle specifications{specName specValue}}}}';
+  var BAY = 'query AisleBayInformationModel($storeSkuIds:[String!],$storeId:String!,$isPrimary:String!){'
+    + 'aislebay(storeSkuIds:$storeSkuIds,storeId:$storeId,isPrimary:$isPrimary){storeSkus{storeSkuId '
+    + 'aisleBayInfo{primaryLocation invLocDescFriendly bay aisle}}}}';
+
+  function picture(product, size) {
+    var images = (product.media && product.media.images) || [];
+    if (!images.length || !images[0].url) return '';
+    return images[0].url.replace('<SIZE>', size);
+  }
+
+  function stockOf(product) {
+    var out = { stock: '', none: false, delivery: '', name: '' };
+    var options = (product.fulfillment && product.fulfillment.fulfillmentOptions) || [];
+    for (var i = 0; i < options.length; i++) {
+      var services = options[i].services || [];
+      for (var s = 0; s < services.length; s++) {
+        var spots = services[s].locations || [];
+        if (options[i].type === 'pickup') {
+          for (var l = 0; l < spots.length; l++) {
+            if (!spots[l].isAnchor) continue;
+            var count = spots[l].inventory ? +spots[l].inventory.quantity || 0 : 0;
+            out.name = spots[l].storeName || out.name;
+            if (count > 0) out.stock = count.toLocaleString('en-US') + ' in stock';
+            else out.none = true;
+          }
+        } else if (options[i].type === 'delivery' && !out.delivery && spots.length) {
+          var amount = spots[0].inventory ? +spots[0].inventory.quantity || 0 : 0;
+          var when = String(services[s].deliveryTimeline || '').toUpperCase();
+          if (amount > 0) out.delivery = amount.toLocaleString('en-US') + ' ' + (when === 'TODAY' || when === 'TOMORROW' ? when : 'SHIPS');
+        }
+      }
+    }
+    if (!out.stock && !options.some(function (o) { return o.type === 'pickup'; })) out.none = true;
+    return out;
+  }
+
+  var box, bayRow, bigPicture;
+
+  function section(title) {
+    var wrap = el('div', 'margin:10px 12px 0;padding:12px;background:#fff;border:1px solid #d9d9d9;border-radius:6px;');
+    wrap.appendChild(el('div', 'font-size:17px;font-weight:700;margin-bottom:8px;', title));
+    return wrap;
+  }
+  function jump(node) {
+    if (!node) return;
+    var top = node.getBoundingClientRect().top + (window.pageYOffset || 0) - box.offsetHeight - 8;
+    window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
+  }
+  function link(css, text, press) {
+    var node = el('div', css + 'color:' + ORANGE + ';text-decoration:underline;', text);
+    node.addEventListener('click', press);
+    return node;
+  }
+
+  function draw(product, where) {
+    var ids = product.identifiers || {};
+    var state = stockOf(product);
+    var sku = String(ids.storeSkuNumber || '').replace(/\D/g, ''), special = false;
+    if (!sku && ids.specialOrderSku) { sku = String(ids.specialOrderSku).replace(/\D/g, ''); special = true; }
+    document.title = ids.productLabel || 'Item';
+    document.body.textContent = '';
+
+    box = el('div', 'position:sticky;top:0;z-index:10;display:flex;flex-wrap:wrap;align-items:center;gap:10px 12px;'
+      + 'box-sizing:border-box;padding:10px 12px;background:#f5f5f5;border-bottom:1px solid #ddd;'
+      + 'box-shadow:0 2px 6px rgba(0,0,0,.15);color:#222;user-select:text;-webkit-user-select:text;');
+
+    // The store and zip code on the left, the last two breadcrumbs on the right.
+    var top = el('div', 'flex:1 1 100%;min-width:0;display:flex;align-items:center;justify-content:space-between;gap:8px;');
+    var left = el('div', 'flex:0 1 auto;min-width:0;display:flex;align-items:center;gap:6px;font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;');
+    var storeName = where.name || state.name || ('Store ' + where.store);
+    left.appendChild(link('min-width:0;overflow:hidden;text-overflow:ellipsis;', 'Pickup at ' + storeName, function () { full(); }));
+    if (where.zip) {
+      left.appendChild(el('div', 'flex:0 0 auto;color:' + GREY + ';', '|'));
+      left.appendChild(link('flex:0 0 auto;', where.zip, function () { full(); }));
+    }
+    top.appendChild(left);
+    var crumbs = ((product.taxonomy && product.taxonomy.breadCrumbs) || []).slice(-2);
+    if (crumbs.length) {
+      var crumb = el('div', 'flex:1 1 0;min-width:0;font-size:11px;line-height:1.2;color:' + GREY + ';overflow-wrap:anywhere;text-align:right;',
+        crumbs.map(function (c) { return c.label; }).join('\u2002/\u2002'));
+      crumb.addEventListener('click', function () {
+        var last = crumbs[crumbs.length - 1];
+        if (last && last.url) location.href = last.url;
+      });
+      top.appendChild(crumb);
+    }
+    box.appendChild(top);
+
+    // Picture, title and numbers.
+    var main = el('div', 'display:flex;align-items:center;gap:10px;flex:1 1 190px;min-width:0;');
+    var small = picture(product, '100');
+    if (small) {
+      var thumb = el('img', 'flex:0 0 auto;width:64px;height:64px;object-fit:contain;background:#fff;border-radius:6px;');
+      thumb.src = small;
+      thumb.alt = '';
+      thumb.addEventListener('click', function () {
+        if (!bigPicture || !large) return;
+        // The big picture is fetched on the first tap only.
+        if (!bigPicture.getAttribute('src')) bigPicture.src = large;
+        var shown = bigPicture.style.display !== 'none';
+        bigPicture.style.display = shown ? 'none' : 'block';
+        if (!shown) window.scrollTo({ top: 0, behavior: 'smooth' });
+      });
+      main.appendChild(thumb);
+    }
+    var text = el('div', 'flex:1 1 0;min-width:0;');
+    var line = 'font-size:12px;line-height:1.4;color:' + GREY + ';overflow-wrap:anywhere;';
+    if (ids.productLabel) {
+      text.appendChild(el('div', 'font-size:13px;line-height:1.25;font-weight:700;margin-bottom:3px;display:-webkit-box;'
+        + '-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;', ids.productLabel));
+    }
+    if (sku) text.appendChild(el('div', 'font-size:22px;line-height:1.2;font-weight:700;margin-bottom:4px;', (special ? 'SO ' : '') + sku));
+    text.appendChild(el('div', line, 'Internet # ' + (product.itemId || cfg.item)));
+    if (ids.modelNumber) text.appendChild(el('div', line, 'Model # ' + ids.modelNumber));
+    if (ids.upc) text.appendChild(el('div', line, 'UPC ' + ids.upc));
+    main.appendChild(text);
+    box.appendChild(main);
+
+    // Price, barcode, stock and delivery.
+    var right = el('div', 'flex:0 0 auto;margin-left:auto;display:flex;flex-direction:column;align-items:stretch;gap:6px;');
+    var price = product.pricing && product.pricing.value;
+    if (price != null) {
+      var unit = String(product.pricing.unitOfMeasure || '');
+      right.appendChild(el('div', 'font-size:22px;line-height:1.1;font-weight:700;text-align:center;color:#c8102e;',
+        '$' + (+price).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ',') + (unit && unit !== 'each' ? '/' + unit : '')));
+    }
+    var bits = sku ? code128(sku) : null;
+    if (bits) {
+      var panel = el('div', 'background:#fff;border-radius:6px;padding:6px 0;');
+      panel.appendChild(barcodeSvg(bits));
+      right.appendChild(panel);
+    }
+    var status = 'font-size:15px;line-height:1.2;font-weight:700;text-align:center;';
+    if (state.stock) right.appendChild(el('div', status + 'color:#2e7d32;', state.stock));
+    else if (state.none) right.appendChild(el('div', status + 'color:#c8102e;', 'Not in stock'));
+    if (state.delivery) right.appendChild(el('div', status + 'color:#1565c0;', state.delivery));
+    if (right.firstChild) box.appendChild(right);
+
+    // The bay, filled in when its own answer arrives, and "Check Nearby".
+    bayRow = el('div', 'flex:1 1 100%;box-sizing:border-box;display:flex;align-items:center;gap:10px;padding:6px 10px;'
+      + 'background:#fff1e6;border-left:4px solid ' + ORANGE + ';border-radius:6px;font-size:15px;font-weight:700;min-height:32px;');
+    bayRow.appendChild(el('div', 'flex:1 1 auto;min-width:0;', ''));
+    bayRow.appendChild(link('flex:0 0 auto;margin-left:auto;font-size:13px;', 'Check Nearby', function () { full(); }));
+    box.appendChild(bayRow);
+
+    // Below the card: the big picture (shown by a tap on the small one), details and specifications.
+    var large = picture(product, '600');
+    bigPicture = el('img', 'display:none;width:100%;max-height:420px;object-fit:contain;background:#fff;');
+
+    var details = section('Product Details');
+    var info = product.details || {};
+    var points = info.highlights || [];
+    if (points.length) {
+      var list = el('ul', 'margin:0 0 8px;padding-left:20px;font-size:14px;line-height:1.5;');
+      for (var p = 0; p < points.length; p++) list.appendChild(el('li', '', points[p]));
+      details.appendChild(list);
+    }
+    if (info.description) details.appendChild(el('div', 'font-size:14px;line-height:1.5;white-space:pre-line;', info.description));
+    if (!points.length && !info.description) details.appendChild(el('div', 'font-size:14px;color:' + GREY + ';', 'No details listed.'));
+
+    var specs = section('Specifications');
+    var groups = product.specificationGroup || [], rows = 0;
+    for (var g = 0; g < groups.length; g++) {
+      var entries = groups[g].specifications || [];
+      if (!entries.length) continue;
+      specs.appendChild(el('div', 'font-size:13px;font-weight:700;color:' + GREY + ';margin:8px 0 2px;text-transform:uppercase;letter-spacing:.04em;', groups[g].specTitle || ''));
+      for (var e = 0; e < entries.length; e++) {
+        var row = el('div', 'display:flex;gap:10px;padding:5px 0;border-top:1px solid #eee;font-size:14px;line-height:1.35;');
+        row.appendChild(el('div', 'flex:0 0 45%;color:' + GREY + ';overflow-wrap:anywhere;', entries[e].specName || ''));
+        row.appendChild(el('div', 'flex:1 1 0;min-width:0;font-weight:700;overflow-wrap:anywhere;', String(entries[e].specValue || '').replace(/,(?=\S)/g, ', ')));
+        specs.appendChild(row);
+        rows++;
+      }
+    }
+    if (!rows) specs.appendChild(el('div', 'font-size:14px;color:' + GREY + ';', 'No specifications listed.'));
+
+    // The tabs: Details and Specs jump down this page; Q&A and Reviews are on the site's own page.
+    var tabs = el('div', 'flex:1 1 100%;display:flex;gap:6px;');
+    var rating = product.reviews && product.reviews.ratingsReviews;
+    var stars = rating ? Math.max(0, Math.min(5, Math.round(parseFloat(rating.averageRating) || 0))) : 0;
+    [['Details', function () { jump(details); }], ['Specs', function () { jump(specs); }],
+      ['Q&A', function () { full(); }], ['Reviews', function () { full(); }]].forEach(function (entry, index) {
+      var tab = el('div', 'flex:1 1 0;text-align:center;padding:7px 2px;background:#fff;border:1px solid #d9d9d9;border-radius:6px;'
+        + 'font-size:13px;font-weight:700;color:#333;', entry[0]);
+      if (index === 3 && stars) {
+        tab.appendChild(el('div', 'font-size:11px;line-height:1;color:' + ORANGE + ';margin-top:2px;',
+          new Array(stars + 1).join('\u2605') + new Array(6 - stars).join('\u2606')));
+      }
+      tab.addEventListener('click', entry[1]);
+      tabs.appendChild(tab);
+    });
+    box.appendChild(tabs);
+
+    document.body.appendChild(box);
+    document.body.appendChild(bigPicture);
+    if (ids.isSuperSku) {
+      var options = el('div', 'margin:10px 12px 0;padding:10px 12px;background:#fff;border:1px solid #d9d9d9;border-radius:6px;font-size:14px;');
+      options.appendChild(link('font-weight:700;', 'Other sizes and colors', function () { full(); }));
+      document.body.appendChild(options);
+    }
+    document.body.appendChild(details);
+    document.body.appendChild(specs);
+    var more = el('div', 'margin:12px;padding:12px;text-align:center;background:#fff;border:2px solid ' + ORANGE + ';border-radius:6px;'
+      + 'font-size:15px;font-weight:700;color:' + ORANGE + ';', 'Open the full Home Depot page');
+    more.addEventListener('click', function () { full(); });
+    document.body.appendChild(more);
+    document.body.appendChild(el('div', 'height:110px;'));
+
+    return sku;
+  }
+
+  function showBay(data) {
+    if (!bayRow) return;
+    var list = (data.aislebay && data.aislebay.storeSkus) || [], text = '';
+    for (var i = 0; i < list.length && !text; i++) {
+      var spots = list[i].aisleBayInfo;
+      if (!spots) continue;
+      if (!Array.isArray(spots)) spots = [spots];
+      for (var s = 0; s < spots.length && !text; s++) {
+        var spot = spots[s] || {};
+        if (spot.aisle && spot.bay) text = 'Aisle ' + String(spot.aisle).replace(/^0+(?=.)/, '') + ' \u00b7 Bay ' + spot.bay;
+        else if (spot.invLocDescFriendly) text = spot.invLocDescFriendly;
+      }
+    }
+    bayRow.firstChild.textContent = text;
+  }
+
+  function start() {
+    var where = place();
+    if (!cfg.item || !where.store || !window.fetch) return giveUp();
+    document.body.appendChild(el('div', 'padding:24px 12px;font-size:14px;color:' + GREY + ';text-align:center;', 'Loading item ' + cfg.item + '\u2026'));
+    var slow = setTimeout(giveUp, 7000);
+    var variables = { itemId: String(cfg.item), storeId: where.store, zipCode: where.zip || null };
+    ask('product', ITEM, variables).then(function (data) {
+      clearTimeout(slow);
+      if (done) return;
+      var product = data.product;
+      if (!product || !product.identifiers || !product.identifiers.productLabel) return giveUp();
+      done = true;
+      var sku = draw(product, where);
+      if (!sku) return;
+      ask('AisleBayInformationModel', BAY, { storeSkuIds: [sku], storeId: where.store, isPrimary: 'true' })
+        .then(showBay).catch(function () { /* no bay shown */ });
+    }).catch(function () {
+      clearTimeout(slow);
+      giveUp();
+    });
+  }
+
+  try { start(); } catch (e) { giveUp(); }
+})();

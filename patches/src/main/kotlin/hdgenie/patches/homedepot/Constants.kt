@@ -14,6 +14,8 @@ internal object Constants {
     const val STARTUP_ASSET = "assets/hdgenie/startup.mp4"
     const val STARTUP_RESOURCE = "/homedepot/startup.mp4"
 
+    const val FAST_ITEM_PAGE = "Lhdgenie/extension/homedepot/FastItemPage;"
+
     const val NAV_BAR = "Lhdgenie/extension/homedepot/NavBar;"
 
     const val WEB_ITEM_PAGE = "Lhdgenie/extension/homedepot/WebItemPage;"

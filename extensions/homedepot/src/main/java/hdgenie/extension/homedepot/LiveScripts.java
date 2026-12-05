@@ -21,9 +21,18 @@ final class LiveScripts {
     private static final String TAG = "HDGenie";
     private static final String MARKER = "hdgenie/live";
     private static final String PATH = "extensions/homedepot/src/main/js/";
-    /** GitHub's API serves the file as it is now; the raw host may lag by a few minutes and is the fallback. */
+    /**
+     * The newest commit of the main branch is read from the repository's git address, which has no
+     * hourly limit; the file is then fetched for exactly that commit, an address that is never stale.
+     * GitHub's API (limited per hour) and the branch's raw address (may lag a few minutes) are fallbacks.
+     */
+    private static final String REFS = "https://github.com/Troupster/HDGenie.git/info/refs?service=git-upload-pack";
+    private static final String AT = "https://raw.githubusercontent.com/Troupster/HDGenie/";
     private static final String API = "https://api.github.com/repos/Troupster/HDGenie/contents/" + PATH;
-    private static final String RAW = "https://raw.githubusercontent.com/Troupster/HDGenie/main/" + PATH;
+    private static final String RAW = AT + "main/" + PATH;
+
+    private static String head;
+    private static long headChecked;
 
     /** A script is not asked for again within this time. */
     private static final long FRESH_MS = 3000;
@@ -31,6 +40,7 @@ final class LiveScripts {
     private static final class Entry {
         String text;
         String etag;
+        String commit;
         long checked;
         boolean busy;
     }
@@ -122,7 +132,16 @@ final class LiveScripts {
             entry.busy = true;
         }
         try {
-            if (!fetch(entry, API + name, true) && entry.text == null) fetch(entry, RAW + name, false);
+            String commit = head();
+            if (commit != null) {
+                // Nothing new since this script was fetched.
+                if (commit.equals(entry.commit) && entry.text != null) return entry.text;
+                if (fetch(entry, AT + commit + "/" + PATH + name, false)) {
+                    entry.commit = commit;
+                    return entry.text;
+                }
+            }
+            if (!fetch(entry, API + name, true)) fetch(entry, RAW + name, false);
         } catch (Throwable t) {
             Log.w(TAG, "Live script " + name + " could not be fetched", t);
         } finally {
@@ -132,6 +151,42 @@ final class LiveScripts {
             }
         }
         return entry.text;
+    }
+
+    /** The newest commit of the main branch, asked for at most every few seconds; null when it cannot be read. */
+    private static synchronized String head() {
+        long now = System.currentTimeMillis();
+        if (now - headChecked < FRESH_MS) return head;
+        headChecked = now;
+        HttpURLConnection connection = null;
+        try {
+            connection = (HttpURLConnection) new URL(REFS).openConnection();
+            connection.setConnectTimeout(2000);
+            connection.setReadTimeout(2500);
+            connection.setUseCaches(false);
+            connection.setRequestProperty("User-Agent", "git/2.40.0");
+            if (connection.getResponseCode() != 200) return head = null;
+            ByteArrayOutputStream out = new ByteArrayOutputStream();
+            try (InputStream in = connection.getInputStream()) {
+                byte[] buffer = new byte[8192];
+                int read;
+                // The branches come first; the list of a repository this small fits well within the cap.
+                while ((read = in.read(buffer)) > 0 && out.size() < 200000) out.write(buffer, 0, read);
+            }
+            String text = out.toString("ISO-8859-1");
+            int at = text.indexOf(" refs/heads/main");
+            if (at < 40) return head = null;
+            String commit = text.substring(at - 40, at);
+            for (int i = 0; i < 40; i++) {
+                if (Character.digit(commit.charAt(i), 16) < 0) return head = null;
+            }
+            return head = commit;
+        } catch (Throwable t) {
+            Log.w(TAG, "The newest commit could not be read", t);
+            return head = null;
+        } finally {
+            if (connection != null) connection.disconnect();
+        }
     }
 
     /** True when the address answered with the script, or said that it has not changed. */

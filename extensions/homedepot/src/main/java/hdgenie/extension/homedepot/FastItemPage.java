@@ -3,6 +3,7 @@ package hdgenie.extension.homedepot;
 import android.os.SystemClock;
 import android.util.Log;
 import android.webkit.CookieManager;
+import android.webkit.JavascriptInterface;
 import android.webkit.WebView;
 
 /**
@@ -84,6 +85,7 @@ public final class FastItemPage {
                 public void run() {
                     try {
                         view.stopLoading();
+                        view.addJavascriptInterface(new Bridge(view, address, item), "HDGenieApp");
                         view.loadDataWithBaseURL(address, html, "text/html", "utf-8", address);
                     } catch (Throwable t) {
                         Log.w(TAG, "Could not show the fast item page", t);
@@ -92,6 +94,41 @@ public final class FastItemPage {
             });
         } catch (Throwable t) {
             Log.w(TAG, "Fast item page failed", t);
+        }
+    }
+
+    /**
+     * What our page can ask of the app. A link pressed in the page goes through the app's own
+     * routing, which sends item addresses elsewhere; the site's own page is loaded directly instead.
+     * It takes no address from the page: it only opens the item it was made for.
+     */
+    private static final class Bridge {
+        private final WebView view;
+        private final String address;
+        private final String item;
+
+        Bridge(WebView view, String address, String item) {
+            this.view = view;
+            this.address = address;
+            this.item = item;
+        }
+
+        @JavascriptInterface
+        public void full() {
+            view.post(new Runnable() {
+                @Override
+                public void run() {
+                    try {
+                        synchronized (FastItemPage.class) {
+                            fullItem = item;
+                            fullTime = SystemClock.elapsedRealtime();
+                        }
+                        view.loadUrl(address + (address.indexOf('?') < 0 ? "?" : "&") + "hdgfull=1");
+                    } catch (Throwable t) {
+                        Log.w(TAG, "Could not open the site's own page", t);
+                    }
+                }
+            });
         }
     }
 

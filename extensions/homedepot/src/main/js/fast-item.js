@@ -112,6 +112,10 @@
   function full(replace) {
     var url = String(cfg.url || location.href).split('#')[0];
     url += (url.indexOf('?') < 0 ? '?' : '&') + 'hdgfull=1';
+    // The app loads it itself where it can: a link pressed in the page would be routed elsewhere by the app.
+    try {
+      if (window.HDGenieApp && window.HDGenieApp.full) { window.HDGenieApp.full(); return; }
+    } catch (e) { /* the plain way below */ }
     if (replace) location.replace(url); else location.href = url;
   }
   function giveUp() {
@@ -142,6 +146,116 @@
   var BAY = 'query AisleBayInformationModel($storeSkuIds:[String!],$storeId:String!,$isPrimary:String!){'
     + 'aislebay(storeSkuIds:$storeSkuIds,storeId:$storeId,isPrimary:$isPrimary){storeSkus{storeSkuId '
     + 'aisleBayInfo{primaryLocation invLocDescFriendly bay aisle}}}}';
+
+  var QA = 'query QuestionsAnswers($itemId:String!,$startindex:Int,$pagesize:Int){questionsAnswers(itemId:$itemId,'
+    + 'startindex:$startindex,pagesize:$pagesize){TotalResults Results{UserNickname TotalAnswerCount AnswerIds '
+    + 'QuestionDetails QuestionSummary SubmissionTime Id} Includes{Answers{AnswerId Answer{AnswerText IsBrandAnswer '
+    + 'UserNickname Id QuestionId}}}}}';
+  var REVIEWS = 'query reviews($itemId:String!,$startIndex:Int,$pagesize:String,$sortBy:String){reviews(itemId:$itemId,'
+    + 'startIndex:$startIndex,pagesize:$pagesize,sortBy:$sortBy){TotalResults Results{Rating Title ReviewText '
+    + 'UserNickname SubmissionTime}}}';
+  var PAGE = 8;
+
+  function day(text) {
+    var m = String(text || '').match(/^(\d{4})-(\d\d)-(\d\d)/);
+    return m ? (+m[2]) + '/' + (+m[3]) + '/' + m[1] : '';
+  }
+  function starsOf(value) {
+    var n = Math.max(0, Math.min(5, Math.round(parseFloat(value) || 0)));
+    return new Array(n + 1).join('\u2605') + new Array(6 - n).join('\u2606');
+  }
+
+  // A section that fills itself page by page: the first page when its tab is pressed, more on request.
+  function feed(title, load) {
+    var wrap = section(title), list = el('div', ''), note = el('div', 'font-size:14px;color:' + GREY + ';', '');
+    var more = el('div', 'display:none;margin-top:10px;padding:9px;text-align:center;border:1px solid #d9d9d9;border-radius:6px;'
+      + 'font-size:14px;font-weight:700;color:' + ORANGE + ';', 'Show more');
+    wrap.appendChild(list);
+    wrap.appendChild(note);
+    wrap.appendChild(more);
+    var page = 0, busy = false, seen = {}, shown = 0;
+    function next() {
+      if (busy) return;
+      busy = true;
+      more.style.display = 'none';
+      note.textContent = 'Loading\u2026';
+      load(++page).then(function (result) {
+        busy = false;
+        var added = 0;
+        for (var i = 0; i < result.rows.length; i++) {
+          if (seen[result.rows[i].key]) continue;
+          seen[result.rows[i].key] = 1;
+          list.appendChild(result.rows[i].node);
+          added++;
+        }
+        shown += added;
+        note.textContent = shown ? '' : 'Nothing here yet.';
+        if (added && shown < result.total) more.style.display = 'block';
+      }).catch(function () {
+        busy = false;
+        page--;
+        note.textContent = 'Could not load. Tap to try again.';
+        note.onclick = function () { note.onclick = null; next(); };
+      });
+    }
+    more.addEventListener('click', next);
+    wrap.__open = function () { if (!page && !busy) next(); };
+    return wrap;
+  }
+
+  function questions(item) {
+    return feed('Questions & Answers', function (page) {
+      return ask('QuestionsAnswers', QA, { itemId: item, startindex: page, pagesize: PAGE }).then(function (data) {
+        var qa = data.questionsAnswers || {}, answers = {}, rows = [];
+        var given = (qa.Includes && qa.Includes.Answers) || [];
+        for (var a = 0; a < given.length; a++) {
+          var parts = given[a] && given[a].Answer;
+          if (!parts) continue;
+          if (!Array.isArray(parts)) parts = [parts];
+          for (var p = 0; p < parts.length; p++) {
+            var key = String(parts[p].QuestionId || '');
+            (answers[key] = answers[key] || []).push(parts[p]);
+          }
+        }
+        var found = qa.Results || [];
+        for (var i = 0; i < found.length; i++) {
+          var q = found[i], node = el('div', 'padding:9px 0;border-top:1px solid #eee;font-size:14px;line-height:1.4;');
+          node.appendChild(el('div', 'font-weight:700;', q.QuestionSummary || q.QuestionDetails || ''));
+          node.appendChild(el('div', 'font-size:12px;color:' + GREY + ';', [q.UserNickname, day(q.SubmissionTime)].filter(Boolean).join(' \u00b7 ')));
+          var replies = answers[String(q.Id)] || [];
+          for (var r = 0; r < replies.length && r < 3; r++) {
+            var reply = el('div', 'margin-top:6px;padding-left:10px;border-left:3px solid #ddd;');
+            reply.appendChild(el('div', '', replies[r].AnswerText || ''));
+            reply.appendChild(el('div', 'font-size:12px;color:' + GREY + ';',
+              (replies[r].UserNickname || '') + (replies[r].IsBrandAnswer ? ' \u00b7 Manufacturer' : '')));
+            node.appendChild(reply);
+          }
+          if (!replies.length) node.appendChild(el('div', 'margin-top:4px;font-size:13px;color:' + GREY + ';', 'No answer yet.'));
+          rows.push({ key: String(q.Id), node: node });
+        }
+        return { rows: rows, total: +qa.TotalResults || 0 };
+      });
+    });
+  }
+
+  function opinions(item) {
+    return feed('Customer Reviews', function (page) {
+      return ask('reviews', REVIEWS, { itemId: item, startIndex: page, pagesize: String(PAGE), sortBy: 'photoreview' }).then(function (data) {
+        var reviews = data.reviews || {}, rows = [], found = reviews.Results || [];
+        for (var i = 0; i < found.length; i++) {
+          var v = found[i], node = el('div', 'padding:9px 0;border-top:1px solid #eee;font-size:14px;line-height:1.4;');
+          var head = el('div', 'display:flex;gap:8px;align-items:baseline;');
+          head.appendChild(el('div', 'flex:0 0 auto;color:' + ORANGE + ';', starsOf(v.Rating)));
+          head.appendChild(el('div', 'flex:1 1 0;min-width:0;font-weight:700;', v.Title || ''));
+          node.appendChild(head);
+          if (v.ReviewText) node.appendChild(el('div', 'white-space:pre-line;', v.ReviewText));
+          node.appendChild(el('div', 'font-size:12px;color:' + GREY + ';', [v.UserNickname, day(v.SubmissionTime)].filter(Boolean).join(' \u00b7 ')));
+          rows.push({ key: [v.UserNickname, v.SubmissionTime, v.Rating].join('|'), node: node });
+        }
+        return { rows: rows, total: +reviews.TotalResults || 0 };
+      });
+    });
+  }
 
   function picture(product, size) {
     var images = (product.media && product.media.images) || [];
@@ -315,17 +429,19 @@
     }
     if (!rows) specs.appendChild(el('div', 'font-size:14px;color:' + GREY + ';', 'No specifications listed.'));
 
-    // The tabs: Details and Specs jump down this page; Q&A and Reviews are on the site's own page.
+    var asked = questions(String(product.itemId || cfg.item)), said = opinions(String(product.itemId || cfg.item));
+
+    // The tabs jump down this page; Q&A and Reviews are fetched when first pressed.
     var tabs = el('div', 'flex:1 1 100%;display:flex;gap:6px;');
     var rating = product.reviews && product.reviews.ratingsReviews;
     var stars = rating ? Math.max(0, Math.min(5, Math.round(parseFloat(rating.averageRating) || 0))) : 0;
     [['Details', function () { jump(details); }], ['Specs', function () { jump(specs); }],
-      ['Q&A', function () { full(); }], ['Reviews', function () { full(); }]].forEach(function (entry, index) {
+      ['Q&A', function () { asked.__open(); jump(asked); }], ['Reviews', function () { said.__open(); jump(said); }]].forEach(function (entry, index) {
       var tab = el('div', 'flex:1 1 0;text-align:center;padding:7px 2px;background:#fff;border:1px solid #d9d9d9;border-radius:6px;'
         + 'font-size:13px;font-weight:700;color:#333;', entry[0]);
       if (index === 3 && stars) {
         tab.appendChild(el('div', 'font-size:11px;line-height:1;color:' + ORANGE + ';margin-top:2px;',
-          new Array(stars + 1).join('\u2605') + new Array(6 - stars).join('\u2606')));
+          starsOf(stars) + (rating.totalReviews ? ' (' + rating.totalReviews + ')' : '')));
       }
       tab.addEventListener('click', entry[1]);
       tabs.appendChild(tab);
@@ -341,6 +457,8 @@
     }
     document.body.appendChild(details);
     document.body.appendChild(specs);
+    document.body.appendChild(asked);
+    document.body.appendChild(said);
     var more = el('div', 'margin:12px;padding:12px;text-align:center;background:#fff;border:2px solid ' + ORANGE + ';border-radius:6px;'
       + 'font-size:15px;font-weight:700;color:' + ORANGE + ';', 'Open the full Home Depot page');
     more.addEventListener('click', function () { full(); });

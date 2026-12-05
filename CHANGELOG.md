@@ -1,3 +1,9 @@
+## [1.28.0](https://github.com/Troupster/HDGenie/compare/v1.27.0...v1.28.0) (2026-12-05)
+
+### ✨ New Features
+
+* standalone header comes from the app's shell script ([598d2ed](https://github.com/Troupster/HDGenie/commit/598d2edc80c8504050db854a846ddb2b99bd8c40))
+
 ## [1.27.0](https://github.com/Troupster/HDGenie/compare/v1.26.0...v1.27.0) (2026-12-05)
 
 ### ✨ New Features

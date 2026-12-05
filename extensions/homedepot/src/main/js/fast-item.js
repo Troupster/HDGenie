@@ -369,19 +369,32 @@
   function nearby(item, where) {
     var wrap = section('Nearby stores');
     wrap.style.display = 'none';
+    // The zip code the stores are looked up around; another one can be typed.
+    var bar = el('div', 'display:flex;align-items:center;gap:8px;margin-bottom:8px;font-size:14px;');
+    bar.appendChild(el('div', 'flex:0 0 auto;color:' + GREY + ';', 'Near zip'));
+    var zipBox = el('input', 'flex:0 1 110px;min-width:0;padding:6px 8px;border:1px solid #bbb;border-radius:6px;font-size:16px;');
+    zipBox.type = 'text';
+    zipBox.setAttribute('inputmode', 'numeric');
+    zipBox.maxLength = 5;
+    zipBox.value = where.zip || '';
+    bar.appendChild(zipBox);
+    var go = el('div', 'flex:0 0 auto;padding:7px 14px;background:' + ORANGE + ';color:#fff;border-radius:6px;font-weight:700;', 'Go');
+    bar.appendChild(go);
+    wrap.appendChild(bar);
     var note = el('div', 'font-size:14px;color:' + GREY + ';', '');
     wrap.appendChild(note);
-    var asked = false;
-    wrap.__toggle = function () {
-      var shut = wrap.style.display === 'none';
-      wrap.style.display = shut ? 'block' : 'none';
-      if (!shut) return;
-      jump(wrap);
-      if (asked) return;
-      asked = true;
-      if (!where.zip) { note.textContent = 'No zip code is set in the app, so nearby stores cannot be found.'; return; }
-      note.textContent = 'Finding stores near ' + where.zip + '\u2026';
-      fetch('/StoreSearchServices/v2/storesearch?address=' + encodeURIComponent(where.zip) + '&radius=50&pagesize=10', {
+    var rows = el('div', '');
+    wrap.appendChild(rows);
+    var home = where.home || where;
+    var loaded = '';
+    function load() {
+      var zip = String(zipBox.value || '').trim();
+      if (!/^\d{5}$/.test(zip)) { note.textContent = 'Type a 5-digit zip code.'; return; }
+      if (zip === loaded) return;
+      loaded = zip;
+      rows.textContent = '';
+      note.textContent = 'Finding stores near ' + zip + '\u2026';
+      fetch('/StoreSearchServices/v2/storesearch?address=' + encodeURIComponent(zip) + '&radius=50&pagesize=10', {
         credentials: 'include', headers: { accept: 'application/json' }
       }).then(function (reply) { return reply.json(); }).then(function (found) {
         var stores = [], all = (found && found.stores) || [];
@@ -396,7 +409,7 @@
         }
         return ask('product', query + '}}', { itemId: String(item) }).then(function (data) {
           var product = data.product || {};
-          note.textContent = '';
+          note.textContent = 'Tap a store to see this item there.';
           for (var n = 0; n < stores.length; n++) {
             var options = (product['s' + n] && product['s' + n].fulfillmentOptions) || [], count = 0;
             for (var o = 0; o < options.length; o++) {
@@ -409,22 +422,45 @@
                 }
               }
             }
-            var mine = +stores[n].storeId === +where.store;
+            var mine = +stores[n].storeId === +home.store, shown = +stores[n].storeId === +where.store;
             var row = el('div', 'display:flex;align-items:baseline;gap:8px;padding:7px 0;border-top:1px solid #eee;font-size:14px;line-height:1.3;');
-            var name = el('div', 'flex:1 1 0;min-width:0;font-weight:700;', (stores[n].name || 'Store') + (mine ? ' (this store)' : ''));
+            var name = el('div', 'flex:1 1 0;min-width:0;font-weight:700;' + (shown ? '' : 'color:' + ORANGE + ';'),
+              (stores[n].name || 'Store') + (mine ? ' (your store)' : '') + (shown ? ' \u2713' : ''));
             name.appendChild(el('div', 'font-size:12px;font-weight:400;color:' + GREY + ';',
               '#' + (+stores[n].storeId) + (stores[n].distance != null ? ' \u00b7 ' + (+stores[n].distance).toFixed(1) + ' mi' : '')
               + (stores[n].phone ? ' \u00b7 ' + stores[n].phone : '')));
             row.appendChild(name);
             row.appendChild(el('div', 'flex:0 0 auto;font-weight:700;color:' + (count ? '#2e7d32' : '#c8102e') + ';',
               count ? count.toLocaleString('en-US') + ' in stock' : 'Not in stock'));
-            wrap.appendChild(row);
+            // A press shows the whole item (price, stock, bay) as that store has it.
+            if (!shown) (function (store) {
+              row.addEventListener('click', function () {
+                note.textContent = 'Loading ' + (store.name || 'the store') + '\u2026';
+                var digits = String(store.storeId).replace(/^0+(?=\d{4})/, '');
+                view({ store: digits, name: store.name || '', zip: where.zip, home: home }, false).catch(function () {
+                  note.textContent = 'That store could not be loaded.';
+                });
+              });
+            })(stores[n]);
+            rows.appendChild(row);
           }
         });
       }).catch(function () {
-        asked = false;
-        note.textContent = 'Nearby stores could not be loaded. Close and open to try again.';
+        loaded = '';
+        note.textContent = 'Nearby stores could not be loaded. Press Go to try again.';
       });
+    }
+    go.addEventListener('click', load);
+    zipBox.addEventListener('keydown', function (e) { if (e.key === 'Enter') { zipBox.blur(); load(); } });
+    // Opens the section (it stays open), optionally with the zip code box ready for typing.
+    wrap.__open = function (typing) {
+      wrap.style.display = 'block';
+      jump(wrap);
+      if (typing) { zipBox.focus(); zipBox.select(); } else load();
+    };
+    wrap.__toggle = function () {
+      if (wrap.style.display === 'none') wrap.__open(false);
+      else wrap.style.display = 'none';
     };
     return wrap;
   }
@@ -500,25 +536,30 @@
       + 'box-sizing:border-box;padding:10px 12px;background:#f5f5f5;border-bottom:1px solid #ddd;'
       + 'box-shadow:0 2px 6px rgba(0,0,0,.15);color:#222;user-select:text;-webkit-user-select:text;');
 
+    // Another store than the app's own is shown: a press goes back.
+    if (where.home && +where.home.store !== +where.store) {
+      var back = el('div', 'flex:1 1 100%;padding:6px 10px;background:#1565c0;color:#fff;border-radius:6px;font-size:13px;font-weight:700;text-align:center;',
+        'Showing ' + (where.name || 'store ' + where.store) + ' \u00b7 tap to return to ' + (where.home.name || 'your store'));
+      back.addEventListener('click', function () { view(where.home, false).catch(function () { /* stays */ }); });
+      box.appendChild(back);
+    }
+
     // The store and zip code on the left, the last two breadcrumbs on the right.
     var top = el('div', 'flex:1 1 100%;min-width:0;display:flex;align-items:center;justify-content:space-between;gap:8px;');
     var left = el('div', 'flex:0 1 auto;min-width:0;display:flex;align-items:center;gap:6px;font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;');
     left.appendChild(homeLink());
     var storeName = where.name || state.name || ('Store ' + where.store);
-    left.appendChild(el('div', 'min-width:0;overflow:hidden;text-overflow:ellipsis;color:' + ORANGE + ';', 'Pickup at ' + storeName));
+    if (!where.name) where.name = storeName;
+    left.appendChild(link('min-width:0;overflow:hidden;text-overflow:ellipsis;', 'Pickup at ' + storeName, function () { around.__open(false); }));
     if (where.zip) {
       left.appendChild(el('div', 'flex:0 0 auto;color:' + GREY + ';', '|'));
-      left.appendChild(el('div', 'flex:0 0 auto;color:' + ORANGE + ';', where.zip));
+      left.appendChild(link('flex:0 0 auto;', where.zip, function () { around.__open(true); }));
     }
     top.appendChild(left);
     var crumbs = ((product.taxonomy && product.taxonomy.breadCrumbs) || []).slice(-2);
     if (crumbs.length) {
       var crumb = el('div', 'flex:1 1 0;min-width:0;font-size:11px;line-height:1.2;color:' + GREY + ';overflow-wrap:anywhere;text-align:right;',
         crumbs.map(function (c) { return c.label; }).join('\u2002/\u2002'));
-      crumb.addEventListener('click', function () {
-        var last = crumbs[crumbs.length - 1];
-        if (last && last.url) location.href = last.url;
-      });
       top.appendChild(crumb);
     }
     box.appendChild(top);
@@ -673,28 +714,39 @@
     bayRow.firstChild.textContent = text;
   }
 
+  // Asks for the item as one store has it and draws the page. The first time a failure opens the
+  // site's own page; later (another store picked) the page stays as it is.
+  function view(where, first) {
+    var slow = first ? setTimeout(function () { giveUp('no answer in 7 s'); }, 7000) : 0;
+    var variables = { itemId: String(cfg.item), storeId: where.store, zipCode: where.zip || null };
+    return ask('product', ITEM, variables).then(function (data) {
+      clearTimeout(slow);
+      if (first && done) return;
+      var product = data.product;
+      if (!product || !product.identifiers || !product.identifiers.productLabel) {
+        if (first) return giveUp('item not in the data');
+        throw new Error('no item');
+      }
+      done = true;
+      var sku = draw(product, where);
+      window.scrollTo(0, 0);
+      if (!sku) return;
+      ask('AisleBayInformationModel', BAY, { storeSkuIds: [sku], storeId: where.store, isPrimary: 'true' })
+        .then(showBay).catch(function () { /* no bay shown */ });
+    }, function (e) {
+      clearTimeout(slow);
+      if (first) return giveUp('request failed: ' + (e && e.message));
+      throw e;
+    });
+  }
+
   function start() {
     var where = place();
     if (!cfg.item) return giveUp('no item number');
     if (!where.store) return giveUp('store not found in cookies');
     if (!window.fetch) return giveUp('no fetch');
     document.body.appendChild(el('div', 'padding:24px 12px;font-size:14px;color:' + GREY + ';text-align:center;', 'Loading item ' + cfg.item + '\u2026'));
-    var slow = setTimeout(function () { giveUp('no answer in 7 s'); }, 7000);
-    var variables = { itemId: String(cfg.item), storeId: where.store, zipCode: where.zip || null };
-    ask('product', ITEM, variables).then(function (data) {
-      clearTimeout(slow);
-      if (done) return;
-      var product = data.product;
-      if (!product || !product.identifiers || !product.identifiers.productLabel) return giveUp('item not in the data');
-      done = true;
-      var sku = draw(product, where);
-      if (!sku) return;
-      ask('AisleBayInformationModel', BAY, { storeSkuIds: [sku], storeId: where.store, isPrimary: 'true' })
-        .then(showBay).catch(function () { /* no bay shown */ });
-    }).catch(function (e) {
-      clearTimeout(slow);
-      giveUp('request failed: ' + (e && e.message));
-    });
+    view(where, true);
   }
 
   // The load this page replaced is dropped from the history, so Back leaves the page in one press.

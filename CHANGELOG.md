@@ -1,3 +1,9 @@
+## [1.21.0](https://github.com/Troupster/HDGenie/compare/v1.20.0...v1.21.0) (2026-12-05)
+
+### ✨ New Features
+
+* fast item page lists the items of a set or combo ([4dbf05b](https://github.com/Troupster/HDGenie/commit/4dbf05b3a3fb3007a5bfe8929b24c0a77549f566))
+
 ## [1.20.0](https://github.com/Troupster/HDGenie/compare/v1.19.0...v1.20.0) (2026-12-05)
 
 ### ✨ New Features

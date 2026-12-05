@@ -1,3 +1,9 @@
+## [1.26.0](https://github.com/Troupster/HDGenie/compare/v1.25.0...v1.26.0) (2026-12-05)
+
+### ✨ New Features
+
+* search drop-down shows deals (buy one get one) with their items; the picture grows when a result opens ([06d5ca8](https://github.com/Troupster/HDGenie/commit/06d5ca8fb9bd19ca7022ce9250b38f9772b20df2))
+
 ## [1.25.0](https://github.com/Troupster/HDGenie/compare/v1.24.1...v1.25.0) (2026-12-05)
 
 ### ✨ New Features

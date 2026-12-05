@@ -1,3 +1,9 @@
+## [1.17.0](https://github.com/Troupster/HDGenie/compare/v1.16.0...v1.17.0) (2026-12-05)
+
+### ✨ New Features
+
+* hide bottom bar patch; Home button at the top of the fast item and search pages ([1b2f24e](https://github.com/Troupster/HDGenie/commit/1b2f24e6cd6123c241e555e2e08116b285696115))
+
 ## [1.16.0](https://github.com/Troupster/HDGenie/compare/v1.15.1...v1.16.0) (2026-12-05)
 
 ### ✨ New Features

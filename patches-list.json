@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.16.0",
+  "version": "1.17.0",
   "patches": [
     {
       "name": "Blank start page with animation",
@@ -107,6 +107,40 @@
     {
       "name": "Fast search page",
       "description": "Shows search results as a light list built from the results' data (SKU, price, stock, bay) instead of the full site page. No ads; the full results stay one tap away.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.thehomedepot",
+          "name": "The Home Depot",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#F96302",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "8.2.8",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide bottom bar",
+      "description": "Removes the bottom bar (Home and Cart) completely. The fast item and search pages have a Home button at the top instead.",
       "default": true,
       "category": null,
       "compatiblePackages": [

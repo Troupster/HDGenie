@@ -46,11 +46,11 @@ The patch touches none of the app's obfuscated code, so it should keep working a
 ## 🩹 Patches list
 
 <!-- PATCHES_START -->
-> **[v1.16.0](https://github.com/Troupster/HDGenie/releases/tag/v1.16.0)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**6 patches** across **1 app**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
+> **[v1.17.0](https://github.com/Troupster/HDGenie/releases/tag/v1.17.0)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**7 patches** across **1 app**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
 
 | # | App | Patches | Version | Package |
 |---|---|---|---|---|
-| 1 | [**The Home Depot**](PATCHES.md#the-home-depot-comthehomedepot) | 6 | `8.2.8` | [`com.thehomedepot`](https://play.google.com/store/apps/details?id=com.thehomedepot) |
+| 1 | [**The Home Depot**](PATCHES.md#the-home-depot-comthehomedepot) | 7 | `8.2.8` | [`com.thehomedepot`](https://play.google.com/store/apps/details?id=com.thehomedepot) |
 <!-- PATCHES_END -->
 
 ## Building

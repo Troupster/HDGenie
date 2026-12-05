@@ -748,21 +748,8 @@
     });
     bar.appendChild(filters);
     document.body.appendChild(bar);
-    // The standalone app has no search box of its own above the page, so the page carries one.
-    if (cfg.standalone && window.HDGenieApp && window.HDGenieApp.search) {
-      var form = el('form', 'display:flex;gap:8px;padding:8px 12px;background:' + PAPER + ';border-bottom:1px solid #dcd8cf;');
-      var field = el('input', 'flex:1 1 0;min-width:0;padding:9px 12px;border:1px solid #bbb;border-radius:20px;font-size:16px;');
-      field.type = 'search';
-      field.placeholder = 'Search or type a SKU';
-      field.value = aim.title || '';
-      form.appendChild(field);
-      form.addEventListener('submit', function (e) {
-        e.preventDefault();
-        var typed = String(field.value || '').trim();
-        if (typed) { field.blur(); window.HDGenieApp.search(typed); }
-      });
-      document.body.insertBefore(form, bar);
-    }
+    // The standalone app puts its own header (logo, search box, history) above the list.
+    if (cfg.standalone && window.HDGShell) document.body.insertBefore(window.HDGShell.header(aim.title || ''), bar);
     chipsBox = el('div', 'display:none;flex-wrap:wrap;gap:6px;padding:8px 12px;background:#fafafa;border-bottom:1px solid #e4e4e4;');
     document.body.appendChild(chipsBox);
     panelBox = el('div', 'display:none;padding:12px;background:#f5f5f5;border-bottom:1px solid #ddd;');

@@ -140,7 +140,7 @@
     var out = { keyword: '', nav: '', title: '' };
     address = String(address || '');
     var words = address.match(/^(?:https?:\/\/[^\/]+)?\/s\/([^\/?#]+)/);
-    var category = address.match(/^(?:https?:\/\/[^\/]+)?\/b\/[^?#]*?\/?N-([A-Za-z0-9]+)/);
+    var category = address.match(/^(?:https?:\/\/[^\/]+)?\/b\/(?:[^?#]*?\/)?N-([A-Za-z0-9]+)/);
     if (words) {
       out.keyword = unpack(words[1]);
       out.title = out.keyword;
@@ -188,10 +188,11 @@
     });
   }
 
-  var SEARCH = 'query searchModel($keyword:String,$navParam:String,$storeId:String,$zipCode:String,$startIndex:Int,$pageSize:Int){'
+  var SEARCH = 'query searchModel($keyword:String,$navParam:String,$storeId:String,$zipCode:String,$startIndex:Int,$pageSize:Int,$orderBy:ProductSort){'
     + 'searchModel(keyword:$keyword,navParam:$navParam,storeId:$storeId){metadata{searchRedirect} '
+    + 'dimensions{label refinements{label refinementKey recordCount selected url}} '
     + 'taxonomy{breadCrumbs{label}} searchReport{totalProducts keyword correctedKeyword} '
-    + 'products(startIndex:$startIndex,pageSize:$pageSize){itemId '
+    + 'products(startIndex:$startIndex,pageSize:$pageSize,orderBy:$orderBy){itemId '
     + 'identifiers{storeSkuNumber specialOrderSku productLabel brandName modelNumber upc canonicalUrl} '
     + 'pricing(storeId:$storeId){value unitOfMeasure} media{images{url}} '
     + 'fulfillment(storeId:$storeId,zipCode:$zipCode){fulfillmentOptions{type services{type deliveryTimeline deliveryDates{startDate endDate} '
@@ -200,7 +201,7 @@
     + 'aislebay(storeSkuIds:$storeSkuIds,storeId:$storeId,isPrimary:$isPrimary){storeSkus{storeSkuId '
     + 'aisleBayInfo{primaryLocation invLocDescFriendly bay aisle}}}}';
 
-  var DETAILS = 'query product($itemId:String!,$storeId:String){product(itemId:$itemId){itemId details{description highlights} '
+  var DETAILS = 'query product($itemId:String!,$storeId:String){product(itemId:$itemId){itemId details{description highlights additionalResources{infoAndGuides{name url}}} '
     + 'bundleSpecificationDetails(storeId:$storeId){type components{id defaultProductId quantity}} '
     + 'specificationGroup{specTitle specifications{specName specValue}}}}';
   var PART = '{itemId identifiers{storeSkuNumber specialOrderSku productLabel brandName modelNumber} '
@@ -297,6 +298,8 @@
         var found = data.product || {}, info = found.details || {}, points = info.highlights || [];
         more.textContent = '';
         more.style.color = '#222';
+        var papers = guides(info);
+        if (papers) more.appendChild(papers);
         var set = found.bundleSpecificationDetails;
         if (set && set.components && set.components.length) parts(set.components, more);
         if (points.length) {
@@ -322,6 +325,23 @@
         more.textContent = 'Details could not be loaded. Close and open to try again.';
       });
     };
+    return wrap;
+  }
+
+  // The item's documents (installation guide, data sheets, warranty), as links that open the PDF.
+  function guides(info) {
+    var found = (info && info.additionalResources && info.additionalResources.infoAndGuides) || [], wrap = null;
+    for (var i = 0; i < found.length; i++) {
+      var url = String(found[i].url || '');
+      if (!/^https:\/\//.test(url)) continue;
+      if (!wrap) wrap = el('div', 'display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px;');
+      var link = el('a', 'padding:6px 10px;border:1px solid ' + ORANGE + ';border-radius:16px;background:#fff;color:' + ORANGE + ';'
+        + 'font-size:13px;font-weight:700;line-height:1.2;text-decoration:none;', '\u2913 ' + (found[i].name || 'Document'));
+      link.href = url;
+      link.target = '_blank';
+      link.rel = 'noopener';
+      wrap.appendChild(link);
+    }
     return wrap;
   }
 
@@ -360,6 +380,97 @@
   }
 
   var where, aim, moved = false, list, more, note, head, shown = 0, total = 0, busy = false, seen = {}, bays = {};
+  var order = null, dims = [], seq = 0, chipsBox, panelBox, panelOpen = false, openGroup = '';
+  var SORTS = [['Best match', null], ['Price: low to high', { field: 'PRICE', order: 'ASC' }],
+    ['Price: high to low', { field: 'PRICE', order: 'DESC' }], ['Top sellers', { field: 'TOP_SELLERS', order: 'DESC' }],
+    ['Top rated', { field: 'TOP_RATED', order: 'DESC' }]];
+
+  function sameOrder(a, b) {
+    return (!a && !b) || (a && b && a.field === b.field && a.order === b.order);
+  }
+
+  // Starts the list over with the sorting and filters as they are now.
+  function refresh() {
+    shown = 0;
+    total = 0;
+    seen = {};
+    list.textContent = '';
+    load(false, true);
+  }
+
+  // A filter's address says what the list is with that filter switched: the code after "N-" is taken over.
+  function apply(url) {
+    var next = target(url);
+    aim.nav = next.nav || '';
+    refresh();
+  }
+
+  function chip(text, on, press) {
+    var node = el('div', 'flex:0 0 auto;padding:6px 10px;border-radius:16px;font-size:13px;font-weight:700;line-height:1.2;'
+      + (on ? 'background:' + ORANGE + ';color:#fff;border:1px solid ' + ORANGE + ';' : 'background:#fff;color:#333;border:1px solid #ccc;'), text);
+    node.addEventListener('click', press);
+    return node;
+  }
+
+  // The row under the bar: "In stock today" at a press, and what is switched on, each removed by a press.
+  function drawChips() {
+    chipsBox.textContent = '';
+    var any = false;
+    for (var d = 0; d < dims.length; d++) {
+      var found = dims[d].refinements || [];
+      for (var r = 0; r < found.length; r++) {
+        var quick = /pick ?up today/i.test(found[r].label || '');
+        if (!quick && !found[r].selected) continue;
+        (function (ref) {
+          chipsBox.appendChild(chip(quick ? 'In stock today' : ref.label + ' \u00d7', !!ref.selected, function () { apply(ref.url); }));
+        })(found[r]);
+        any = true;
+      }
+    }
+    if (order) {
+      for (var i = 0; i < SORTS.length; i++) {
+        if (sameOrder(SORTS[i][1], order)) chipsBox.appendChild(chip(SORTS[i][0] + ' \u00d7', true, function () { order = null; refresh(); }));
+      }
+      any = true;
+    }
+    chipsBox.style.display = any ? 'flex' : 'none';
+  }
+
+  // Sorting and every filter the site offers for these results.
+  function drawPanel() {
+    panelBox.textContent = '';
+    panelBox.style.display = panelOpen ? 'block' : 'none';
+    if (!panelOpen) return;
+    var title = 'font-size:12px;font-weight:700;color:' + GREY + ';text-transform:uppercase;letter-spacing:.04em;margin:0 0 6px;';
+    panelBox.appendChild(el('div', title, 'Sort'));
+    var sorts = el('div', 'display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px;');
+    SORTS.forEach(function (entry) {
+      sorts.appendChild(chip(entry[0], sameOrder(entry[1], order), function () { order = entry[1]; refresh(); }));
+    });
+    panelBox.appendChild(sorts);
+    panelBox.appendChild(el('div', title, 'Filter'));
+    dims.forEach(function (dim) {
+      var found = dim.refinements || [], picked = 0;
+      if (!found.length) return;
+      for (var r = 0; r < found.length; r++) if (found[r].selected) picked++;
+      var open = openGroup === dim.label;
+      var headRow = el('div', 'display:flex;align-items:center;gap:8px;padding:9px 0;border-top:1px solid #ddd;font-size:14px;font-weight:700;');
+      headRow.appendChild(el('div', 'flex:1 1 0;min-width:0;', dim.label || ''));
+      if (picked) headRow.appendChild(el('div', 'flex:0 0 auto;color:' + ORANGE + ';', String(picked)));
+      headRow.appendChild(el('div', 'flex:0 0 auto;color:' + GREY + ';', open ? '\u25b2' : '\u25bc'));
+      headRow.addEventListener('click', function () { openGroup = open ? '' : dim.label; drawPanel(); });
+      panelBox.appendChild(headRow);
+      if (!open) return;
+      var choices = el('div', 'display:flex;flex-wrap:wrap;gap:6px;padding:0 0 10px;');
+      found.forEach(function (ref) {
+        choices.appendChild(chip((ref.label || '') + (ref.recordCount ? ' (' + ref.recordCount + ')' : ''), !!ref.selected, function () { apply(ref.url); }));
+      });
+      panelBox.appendChild(choices);
+    });
+    var shut = el('div', 'margin-top:10px;padding:10px;text-align:center;background:' + ORANGE + ';color:#fff;border-radius:6px;font-size:15px;font-weight:700;', 'Done');
+    shut.addEventListener('click', function () { panelOpen = false; drawPanel(); });
+    panelBox.appendChild(shut);
+  }
 
   function row(product) {
     var ids = product.identifiers || {}, state = stockOf(product);
@@ -438,14 +549,17 @@
     }).catch(function () { /* no bays shown */ });
   }
 
-  function load(first) {
-    if (busy) return;
+  function load(first, fresh) {
+    if (busy && !fresh) return;
     busy = true;
+    var mine = first || fresh ? ++seq : seq;
     more.style.display = 'none';
     note.textContent = 'Loading\u2026';
     var slow = first ? setTimeout(function () { giveUp('no answer in 8 s'); }, 8000) : 0;
-    ask('searchModel', SEARCH, { keyword: aim.keyword || null, navParam: aim.nav || null, storeId: where.store, zipCode: where.zip || null, startIndex: shown, pageSize: PAGE }).then(function (data) {
+    ask('searchModel', SEARCH, { keyword: aim.keyword || null, navParam: aim.nav || null, storeId: where.store, zipCode: where.zip || null, startIndex: shown, pageSize: PAGE, orderBy: order }).then(function (data) {
       clearTimeout(slow);
+      // Answers to a list that has been started over since are dropped.
+      if (mine !== seq) return;
       busy = false;
       if (first && done) return;
       var model = data.searchModel;
@@ -465,6 +579,11 @@
       var crumbs = (model.taxonomy && model.taxonomy.breadCrumbs) || [];
       if (!aim.title && crumbs.length) aim.title = crumbs[crumbs.length - 1].label || '';
       total = +report.totalProducts || 0;
+      if (first || fresh) {
+        dims = model.dimensions || [];
+        drawChips();
+        drawPanel();
+      }
       for (var i = 0; i < products.length; i++) {
         if (!products[i] || seen[products[i].itemId]) continue;
         seen[products[i].itemId] = 1;
@@ -480,10 +599,11 @@
       fillBays(skus);
     }).catch(function (e) {
       clearTimeout(slow);
+      if (mine !== seq) return;
       busy = false;
       if (first) return giveUp('request failed: ' + (e && e.message));
       note.textContent = 'Could not load more. Tap to try again.';
-      note.onclick = function () { note.onclick = null; load(false); };
+      note.onclick = function () { note.onclick = null; load(false, !shown); };
     });
   }
 
@@ -502,9 +622,17 @@
     bar.appendChild(head);
     if (where.name) bar.appendChild(el('div', 'flex:0 0 auto;font-size:12px;color:' + GREY + ';', where.name));
     var filters = el('div', 'flex:0 0 auto;font-size:13px;font-weight:700;color:' + ORANGE + ';text-decoration:underline;', 'Sort & filter');
-    filters.addEventListener('click', function () { full(); });
+    filters.addEventListener('click', function () {
+      panelOpen = !panelOpen;
+      drawPanel();
+      if (panelOpen) window.scrollTo(0, 0);
+    });
     bar.appendChild(filters);
     document.body.appendChild(bar);
+    chipsBox = el('div', 'display:none;flex-wrap:wrap;gap:6px;padding:8px 12px;background:#fafafa;border-bottom:1px solid #e4e4e4;');
+    document.body.appendChild(chipsBox);
+    panelBox = el('div', 'display:none;padding:12px;background:#f5f5f5;border-bottom:1px solid #ddd;');
+    document.body.appendChild(panelBox);
 
     list = el('div', '');
     document.body.appendChild(list);

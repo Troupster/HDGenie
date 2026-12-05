@@ -169,7 +169,7 @@
     + 'fulfillment(storeId:$storeId,zipCode:$zipCode){fulfillmentOptions{type services{type deliveryTimeline deliveryDates{startDate endDate} '
     + 'locations{locationId isAnchor storeName inventory{quantity isInStock}}}}} '
     + 'bundleSpecificationDetails(storeId:$storeId){type components{id defaultProductId quantity}} '
-    + 'details{description highlights} specificationGroup{specTitle specifications{specName specValue}}}}';
+    + 'details{description highlights additionalResources{infoAndGuides{name url}}} specificationGroup{specTitle specifications{specName specValue}}}}';
   var BAY = 'query AisleBayInformationModel($storeSkuIds:[String!],$storeId:String!,$isPrimary:String!){'
     + 'aislebay(storeSkuIds:$storeSkuIds,storeId:$storeId,isPrimary:$isPrimary){storeSkus{storeSkuId '
     + 'aisleBayInfo{primaryLocation invLocDescFriendly bay aisle}}}}';
@@ -465,6 +465,23 @@
     return wrap;
   }
 
+  // The item's documents (installation guide, data sheets, warranty), as links that open the PDF.
+  function guides(info) {
+    var found = (info && info.additionalResources && info.additionalResources.infoAndGuides) || [], wrap = null;
+    for (var i = 0; i < found.length; i++) {
+      var url = String(found[i].url || '');
+      if (!/^https:\/\//.test(url)) continue;
+      if (!wrap) wrap = el('div', 'display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px;');
+      var link = el('a', 'padding:6px 10px;border:1px solid ' + ORANGE + ';border-radius:16px;background:#fff;color:' + ORANGE + ';'
+        + 'font-size:13px;font-weight:700;line-height:1.2;text-decoration:none;', '\u2913 ' + (found[i].name || 'Document'));
+      link.href = url;
+      link.target = '_blank';
+      link.rel = 'noopener';
+      wrap.appendChild(link);
+    }
+    return wrap;
+  }
+
   function picture(product, size) {
     var images = (product.media && product.media.images) || [];
     if (!images.length || !images[0].url) return '';
@@ -630,6 +647,8 @@
     var details = section('Product Details');
     var info = product.details || {};
     var points = info.highlights || [];
+    var papers = guides(info);
+    if (papers) details.appendChild(papers);
     if (points.length) {
       var list = el('ul', 'margin:0 0 8px;padding-left:20px;font-size:14px;line-height:1.5;');
       for (var p = 0; p < points.length; p++) list.appendChild(el('li', '', points[p]));

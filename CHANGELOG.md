@@ -1,3 +1,9 @@
+## [1.15.0](https://github.com/Troupster/HDGenie/compare/v1.14.0...v1.15.0) (2026-12-05)
+
+### ✨ New Features
+
+* fast item page built from the item's data instead of the site page ([399eb28](https://github.com/Troupster/HDGenie/commit/399eb28f577ada6760b2cb262dd3c2b3d23ee4d2))
+
 ## [1.14.0](https://github.com/Troupster/HDGenie/compare/v1.13.0...v1.14.0) (2026-12-05)
 
 ### ✨ New Features

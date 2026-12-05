@@ -200,8 +200,76 @@
     + 'aislebay(storeSkuIds:$storeSkuIds,storeId:$storeId,isPrimary:$isPrimary){storeSkus{storeSkuId '
     + 'aisleBayInfo{primaryLocation invLocDescFriendly bay aisle}}}}';
 
-  var DETAILS = 'query product($itemId:String!){product(itemId:$itemId){itemId details{description highlights} '
+  var DETAILS = 'query product($itemId:String!,$storeId:String){product(itemId:$itemId){itemId details{description highlights} '
+    + 'bundleSpecificationDetails(storeId:$storeId){type components{id defaultProductId quantity}} '
     + 'specificationGroup{specTitle specifications{specName specValue}}}}';
+  var PART = '{itemId identifiers{storeSkuNumber specialOrderSku productLabel brandName modelNumber} '
+    + 'pricing(storeId:$storeId){value unitOfMeasure} media{images{url}} '
+    + 'fulfillment(storeId:$storeId,zipCode:$zipCode){fulfillmentOptions{type services{type deliveryTimeline '
+    + 'deliveryDates{startDate endDate} locations{isAnchor inventory{quantity}}}}}}';
+
+  // The items of a set or combo, each with its own SKU, barcode, stock and bay.
+  function parts(components, into) {
+    var wanted = [];
+    for (var i = 0; i < components.length && wanted.length < 12; i++) {
+      var id = String(components[i].defaultProductId || '');
+      if (/^\d{6,12}$/.test(id)) wanted.push({ id: id, count: +components[i].quantity || 1 });
+    }
+    if (!wanted.length) return;
+    var holder = el('div', 'margin:0 0 10px;');
+    holder.appendChild(el('div', 'font-size:12px;font-weight:700;color:' + GREY + ';margin:2px 0 4px;text-transform:uppercase;letter-spacing:.04em;',
+      'In this set'));
+    var wait = el('div', 'font-size:13px;color:' + GREY + ';', 'Loading the items\u2026');
+    holder.appendChild(wait);
+    into.insertBefore(holder, into.firstChild);
+    // One request for all of them, each under its own name.
+    var query = 'query product($storeId:String,$zipCode:String){';
+    for (var w = 0; w < wanted.length; w++) query += 'p' + w + ':product(itemId:"' + wanted[w].id + '")' + PART + ' ';
+    ask('product', query + '}', { storeId: where.store, zipCode: where.zip || null }).then(function (data) {
+      wait.remove();
+      var skus = [];
+      for (var n = 0; n < wanted.length; n++) {
+        var item = data['p' + n];
+        if (!item) continue;
+        var ids = item.identifiers || {}, state = stockOf(item);
+        var sku = String(ids.storeSkuNumber || ids.specialOrderSku || '').replace(/\D/g, '');
+        var row = el('div', 'display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:8px;margin-top:6px;background:#fff;border-radius:6px;');
+        var images = (item.media && item.media.images) || [];
+        if (images.length && images[0].url) {
+          var img = el('img', 'flex:0 0 auto;width:48px;height:48px;object-fit:contain;');
+          img.alt = '';
+          img.src = images[0].url.replace('<SIZE>', '100');
+          row.appendChild(img);
+        }
+        var text = el('div', 'flex:1 1 120px;min-width:0;');
+        text.appendChild(el('div', 'font-size:12px;line-height:1.25;font-weight:700;display:-webkit-box;-webkit-line-clamp:2;'
+          + '-webkit-box-orient:vertical;overflow:hidden;', (wanted[n].count > 1 ? wanted[n].count + ' \u00d7 ' : '') + (ids.productLabel || '')));
+        text.appendChild(el('div', 'font-size:17px;line-height:1.25;font-weight:700;', sku || ('Internet # ' + item.itemId)));
+        if (ids.modelNumber) text.appendChild(el('div', 'font-size:12px;color:' + GREY + ';overflow-wrap:anywhere;', 'Model # ' + ids.modelNumber));
+        var bay = el('div', 'display:none;margin-top:3px;padding:2px 6px;background:#fff1e6;border-left:3px solid ' + ORANGE + ';'
+          + 'border-radius:4px;font-size:13px;font-weight:700;width:fit-content;');
+        if (sku) {
+          bay.setAttribute('data-sku', sku);
+          if (bays[sku]) { bay.textContent = bays[sku]; bay.style.display = 'block'; }
+        }
+        text.appendChild(bay);
+        row.appendChild(text);
+        var side = el('div', 'flex:0 0 auto;margin-left:auto;text-align:center;');
+        var bits = sku ? code128(sku) : null;
+        if (bits) side.appendChild(barcodeSvg(bits, 150));
+        var price = item.pricing && item.pricing.value;
+        var status = 'font-size:13px;line-height:1.3;font-weight:700;';
+        if (price != null) side.appendChild(el('div', status + 'color:#c8102e;', '$' + (+price).toFixed(2)));
+        side.appendChild(el('div', status + 'color:' + (state.stock ? '#2e7d32' : '#c8102e') + ';', state.stock || 'Not in stock'));
+        row.appendChild(side);
+        holder.appendChild(row);
+        if (sku && state.stock && ids.storeSkuNumber) skus.push(sku);
+      }
+      fillBays(skus);
+    }).catch(function () {
+      wait.textContent = 'The items could not be loaded.';
+    });
+  }
 
   // What drops down under a result when it is pressed: the barcode and numbers at once, then the
   // details and specifications, fetched the first time.
@@ -225,10 +293,12 @@
       if (asked) return;
       asked = true;
       more.textContent = 'Loading details\u2026';
-      ask('product', DETAILS, { itemId: String(product.itemId) }).then(function (data) {
+      ask('product', DETAILS, { itemId: String(product.itemId), storeId: where.store }).then(function (data) {
         var found = data.product || {}, info = found.details || {}, points = info.highlights || [];
         more.textContent = '';
         more.style.color = '#222';
+        var set = found.bundleSpecificationDetails;
+        if (set && set.components && set.components.length) parts(set.components, more);
         if (points.length) {
           var list = el('ul', 'margin:0 0 8px;padding-left:20px;font-size:14px;line-height:1.5;');
           for (var p = 0; p < points.length; p++) list.appendChild(el('li', '', points[p]));

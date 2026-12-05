@@ -1,3 +1,9 @@
+## [1.20.0](https://github.com/Troupster/HDGenie/compare/v1.19.0...v1.20.0) (2026-12-05)
+
+### ✨ New Features
+
+* sets and combos list their items in the search drop-down ([df88603](https://github.com/Troupster/HDGenie/commit/df88603fb05f89e40b6a3b92ef74a773aca40755))
+
 ## [1.19.0](https://github.com/Troupster/HDGenie/compare/v1.18.1...v1.19.0) (2026-12-05)
 
 ### ✨ New Features

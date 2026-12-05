@@ -1,3 +1,9 @@
+## [1.14.0](https://github.com/Troupster/HDGenie/compare/v1.13.0...v1.14.0) (2026-12-05)
+
+### ✨ New Features
+
+* block full-screen promo popups (Adobe in-app messages) ([c2d3486](https://github.com/Troupster/HDGenie/commit/c2d3486984c517c36980d6d59ff47245c371f0ba))
+
 ## [1.13.0](https://github.com/Troupster/HDGenie/compare/v1.12.0...v1.13.0) (2026-12-03)
 
 ### ✨ New Features

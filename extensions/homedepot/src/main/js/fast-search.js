@@ -6,6 +6,8 @@
 (function () {
   var cfg = window.HDG || {};
   var GREY = '#666', ORANGE = '#f96302';
+  // The page and its rows: a soft off-white, easier on the eyes than plain white.
+  var PAPER = '#f1eee8';
   var API = '/federation-gateway/graphql';
   var PAGE = 24;
   var done = false;
@@ -336,7 +338,7 @@
   // details and specifications, fetched the first time.
   function panel(product, sku) {
     var ids = product.identifiers || {};
-    var wrap = el('div', 'display:none;padding:4px 12px 14px;background:#f5f5f5;border-top:1px solid #e4e4e4;');
+    var wrap = el('div', 'display:none;padding:4px 12px 14px;background:#e9e5dd;border-top:1px solid #dcd8cf;');
     // The picture, large: it grows out of the small one when the result opens and shrinks back when it closes.
     var images = (product.media && product.media.images) || [];
     var big = el('div', 'height:0;overflow:hidden;background:#fff;border-radius:6px;transition:height .25s ease,margin .25s ease;');
@@ -566,7 +568,7 @@
     var ids = product.identifiers || {}, state = stockOf(product);
     var sku = String(ids.storeSkuNumber || '').replace(/\D/g, ''), special = false;
     if (!sku && ids.specialOrderSku) { sku = String(ids.specialOrderSku).replace(/\D/g, ''); special = true; }
-    var outer = el('div', 'border-bottom:1px solid #e4e4e4;background:#fff;');
+    var outer = el('div', 'border-bottom:1px solid #dcd8cf;background:' + PAPER + ';');
     var node = el('div', 'display:flex;align-items:center;gap:10px;padding:10px 12px;color:#222;');
     var drop = panel(product, sku);
     node.addEventListener('click', function () {
@@ -580,7 +582,7 @@
         node.style.position = 'sticky';
         node.style.top = under + 'px';
         node.style.zIndex = '5';
-        node.style.background = '#fff';
+        node.style.background = PAPER;
         node.style.boxShadow = '0 2px 4px rgba(0,0,0,.12)';
         drop.style.display = 'block';
         drop.__open();
@@ -728,6 +730,8 @@
     if (!where.store) return giveUp('store not found in cookies');
     if (!window.fetch) return giveUp('no fetch');
     document.title = aim.title || 'Results';
+    document.documentElement.style.background = PAPER;
+    document.body.style.background = PAPER;
 
     var bar = el('div', 'position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:8px;padding:8px 12px;'
       + 'background:#f5f5f5;border-bottom:1px solid #ddd;box-shadow:0 2px 6px rgba(0,0,0,.15);');
@@ -746,7 +750,7 @@
     document.body.appendChild(bar);
     // The standalone app has no search box of its own above the page, so the page carries one.
     if (cfg.standalone && window.HDGenieApp && window.HDGenieApp.search) {
-      var form = el('form', 'display:flex;gap:8px;padding:8px 12px;background:#fff;border-bottom:1px solid #e4e4e4;');
+      var form = el('form', 'display:flex;gap:8px;padding:8px 12px;background:' + PAPER + ';border-bottom:1px solid #dcd8cf;');
       var field = el('input', 'flex:1 1 0;min-width:0;padding:9px 12px;border:1px solid #bbb;border-radius:20px;font-size:16px;');
       field.type = 'search';
       field.placeholder = 'Search or type a SKU';

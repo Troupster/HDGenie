@@ -1,3 +1,10 @@
+## [1.24.1](https://github.com/Troupster/HDGenie/compare/v1.24.0...v1.24.1) (2026-12-05)
+
+### 🐛 Bug Fixes
+
+* guide and PDF links open in the phone's browser or viewer ([b545fdb](https://github.com/Troupster/HDGenie/commit/b545fdb7cdd2f8af14a00716b8e9f3fe81b2d887))
+* live scripts follow the newest commit, with no hourly limit and no stale copies ([cde8e70](https://github.com/Troupster/HDGenie/commit/cde8e707c48da248a56a90a50f88eef67ed6845d))
+
 ## [1.24.0](https://github.com/Troupster/HDGenie/compare/v1.23.0...v1.24.0) (2026-12-05)
 
 ### ✨ New Features

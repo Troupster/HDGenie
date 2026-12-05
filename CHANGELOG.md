@@ -1,3 +1,9 @@
+## [1.15.1](https://github.com/Troupster/HDGenie/compare/v1.15.0...v1.15.1) (2026-12-05)
+
+### 🐛 Bug Fixes
+
+* fast item page loads Q&A and reviews itself; full page opened by the app, not a link ([f77230a](https://github.com/Troupster/HDGenie/commit/f77230ae6ed4369e7f7a417b61fd9d2c5496f8d7))
+
 ## [1.15.0](https://github.com/Troupster/HDGenie/compare/v1.14.0...v1.15.0) (2026-12-05)
 
 ### ✨ New Features
